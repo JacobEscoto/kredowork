@@ -31,55 +31,57 @@
   --radius-xl: calc(var(--radius) * 1.4);
 }
 
-* {
-  box-sizing: border-box;
-}
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
 
-html {
-  scroll-behavior: smooth;
-}
+  html {
+    scroll-behavior: smooth;
+  }
 
-body {
-  margin: 0;
-  background: #fff;
-  color: var(--foreground);
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-}
+  body {
+    margin: 0;
+    background: #fff;
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  font-family: var(--font-syne);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-syne);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
 
-.mono,
-code,
-pre,
-.font-martian {
-  font-family: var(--font-martian);
-}
+  .mono,
+  code,
+  pre,
+  .font-martian {
+    font-family: var(--font-martian);
+  }
 
-button,
-a,
-input {
-  font: inherit;
-}
+  button,
+  a,
+  input {
+    font: inherit;
+  }
 
-button {
-  color: inherit;
-}
+  button {
+    color: inherit;
+  }
 
-button:focus-visible,
-a:focus-visible {
-  outline: 2px solid #528d3a;
-  outline-offset: 3px;
-  border-radius: 2px;
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid #528d3a;
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
