@@ -1,17 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import {
-  ArrowLeft,
-  ArrowRight,
-  ShieldCheck,
-  Clock,
-  Scale,
-  Gavel,
-} from "lucide-react";
+import { ArrowRight, ShieldCheck, Clock, Scale, Gavel } from "lucide-react";
 import Brand from "@/components/brand";
-import { LanguageDropdown } from "@/components/language-dropdown";
+import SiteHeader from "@/components/site-header";
 import { useTranslation } from "@/components/language-provider";
+import { PAGE_MAIN } from "@/lib/ui";
 
 export default function AboutPage() {
   const { translate: t } = useTranslation();
@@ -61,23 +55,9 @@ export default function AboutPage() {
     "md:after:left-11 md:after:right-2 md:after:top-4.25 md:after:bottom-auto md:after:h-px md:after:w-auto";
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-360 flex-col px-4 sm:px-6 md:px-8 lg:px-[6.25%]">
+    <main className={PAGE_MAIN}>
       {/* Header */}
-      <header className="flex h-16 items-center justify-between border-b border-line lg:h-19.5">
-        <Brand />
-        <div className="ml-auto flex items-center gap-2 sm:gap-4 lg:gap-5.5">
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center gap-2 rounded px-1 text-xs text-[#5f645b] no-underline transition-colors hover:text-[#171a15] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171a15]"
-          >
-            <ArrowLeft size={16} aria-hidden="true" />
-            <span className="sr-only sm:not-sr-only">
-              {t("common.backHome")}
-            </span>
-          </Link>
-          <LanguageDropdown />
-        </div>
-      </header>
+      <SiteHeader />
 
       {/* Hero */}
       <section className="max-w-270 border-b border-line pb-12 pt-[clamp(3rem,8vw,6.5rem)] md:pb-16">
@@ -185,9 +165,7 @@ export default function AboutPage() {
               <span className="text-xs font-medium tabular-nums text-[#3f7a2a]">
                 0{index + 1}
               </span>
-              <p className="m-0 text-[13px] leading-6 text-[#41463d]">
-                {item}
-              </p>
+              <p className="m-0 text-[13px] leading-6 text-[#41463d]">{item}</p>
             </article>
           ))}
         </div>

@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ArrowLeft,
   ArrowRight,
   Camera,
   Check,
@@ -15,10 +14,11 @@ import { SiGithub } from "@icons-pack/react-simple-icons";
 import SignOutButton from "@/components/sign-out-button";
 import Brand from "@/components/brand";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { LanguageDropdown } from "@/components/language-dropdown";
 import { useTranslation } from "@/components/language-provider";
 import WalletConnect from "@/components/wallet-connect";
 import GitHubSignInButton from "@/components/github-sign-in-button";
+import SiteHeader from "@/components/site-header";
+import { BTN_PRIMARY, PAGE_MAIN } from "@/lib/ui";
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = new Set([
@@ -198,25 +198,11 @@ export default function AccountPage() {
     .toUpperCase();
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-360 flex-col px-4 sm:px-6 md:px-8 lg:px-[6.25%]">
+    <main className={PAGE_MAIN}>
       {/* Header */}
-      <header className="flex h-16 items-center justify-between border-b border-line lg:h-19.5">
-        <Brand />
-        <div className="ml-auto flex items-center gap-2 sm:gap-4 lg:gap-5.5">
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center gap-2 rounded px-1 text-xs text-[#5f645b] no-underline transition-colors hover:text-[#171a15] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171a15]"
-          >
-            <ArrowLeft size={16} aria-hidden="true" />
-            <span className="sr-only sm:not-sr-only">
-              {t("common.backHome")}
-            </span>
-          </Link>
-          <LanguageDropdown />
-        </div>
-      </header>
+      <SiteHeader />
 
-      {/* Contenido */}
+      {/* Content */}
       <section className="mx-auto flex w-full max-w-160 flex-1 flex-col py-10 sm:py-14 lg:py-16">
         <h1 className="m-0 text-[clamp(2.5rem,8vw,4rem)] font-semibold leading-none tracking-[-0.055em] text-[#171a15]">
           {t("account.profile")} {t("account.toKredoWork")}
@@ -226,7 +212,7 @@ export default function AccountPage() {
         </p>
 
         <div className="flex flex-col gap-4">
-          {/* Perfil editable */}
+          {/* Profile */}
           {user && (
             <form
               onSubmit={(e) => void handleSaveProfile(e)}
@@ -299,7 +285,7 @@ export default function AccountPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-[#171a15] px-5 text-sm font-medium text-white transition-colors hover:bg-[#30372c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171a15] disabled:cursor-wait disabled:opacity-60 sm:w-auto"
+                  className={`${BTN_PRIMARY} sm:w-auto`}
                 >
                   {saving ? (
                     <>
@@ -369,7 +355,7 @@ export default function AccountPage() {
             {!hasGitHub && <GitHubSignInButton />}
           </div>
 
-          {/* Wallet de Solana */}
+          {/* Solana Wallet */}
           <div className={`${CARD} flex flex-col gap-4`}>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <span className="inline-flex items-center gap-2 text-sm font-medium text-[#242820]">
@@ -400,7 +386,7 @@ export default function AccountPage() {
           </div>
         </div>
 
-        {/* Acciones */}
+        {/* Actions */}
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:items-start sm:justify-between">
           {user ? <SignOutButton /> : <span />}
           <Link

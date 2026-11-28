@@ -3,11 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, ShieldCheck } from "lucide-react";
-import AuthNav from "@/components/auth-nav";
+import SiteHeader from "@/components/site-header";
 import Brand from "@/components/brand";
-import { LanguageDropdown } from "@/components/language-dropdown";
 import { useTranslation } from "@/components/language-provider";
-import { supabaseBrowser } from "../lib/supabase/client";
+import { supabaseBrowser } from "@/lib/supabase/client";
+import { PAGE_MAIN } from "@/lib/ui";
 
 interface HomePageProps {
   isAuthenticated?: boolean;
@@ -34,25 +34,8 @@ export default function HomePage({ isAuthenticated = false }: HomePageProps) {
   }, []);
 
   return (
-    <main className="min-h-screen max-w-360 mx-auto px-[6.25%] flex flex-col max-[1050px]:px-[4%] max-[760px]:px-5.5 max-[460px]:px-4.25">
-      <header className="h-19.5 flex items-center border-b border-line gap-0 max-[760px]:h-16.5">
-        <Brand />
-        <nav
-          className="flex items-center gap-7.5 ml-18 max-[1050px]:ml-10.5 max-[1050px]:gap-5 max-[760px]:hidden [&_a]:text-[#64695f] [&_a]:no-underline [&_a]:text-xs [&_a:hover]:text-[#171a15]"
-          aria-label={t("common.navAria")}
-        >
-          <Link href="/about">{t("nav.about")}</Link>
-          <Link href="/bounties">{t("nav.bounties")}</Link>
-        </nav>
-        <div className="ml-auto flex items-center gap-5.5 max-[760px]:gap-2.5 max-[460px]:gap-0">
-          <span className="text-[11px] text-[#555a52] flex items-center gap-2 max-[760px]:hidden">
-            <span className="w-1.75 h-1.75 rounded-full bg-lime shadow-[0_0_0_3px_#77cc5a22]" />{" "}
-            {t("common.solanaDevnet")}
-          </span>
-          <AuthNav />
-          <LanguageDropdown />
-        </div>
-      </header>
+    <main className={PAGE_MAIN}>
+      <SiteHeader />
 
       <section className="min-h-138.75 grid grid-cols-[minmax(0,1.1fr)_minmax(350px,0.9fr)] items-center gap-12.5 pt-10.5 pb-14.5 border-b border-line max-[1050px]:gap-7 max-[840px]:grid-cols-1 max-[840px]:gap-8 max-[840px]:pt-12.5 max-[840px]:pb-8.5">
         <div className="max-w-152.5">

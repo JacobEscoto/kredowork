@@ -1,13 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import Brand from "@/components/brand";
 import WalletConnect from "@/components/wallet-connect";
 import GitHubSignInButton from "@/components/github-sign-in-button";
-import Brand from "@/components/brand";
-import { LanguageDropdown } from "@/components/language-dropdown";
 import { useTranslation } from "@/components/language-provider";
+import SiteHeader from "@/components/site-header";
+import { PAGE_MAIN } from "@/lib/ui";
 
 type CallbackError =
   "auth.githubProfileUnavailable" | "auth.githubSignInFailed";
@@ -41,24 +40,9 @@ export default function RegisterPage() {
   }, []);
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-360 flex-col px-4 sm:px-6 md:px-8 lg:px-[6.25%]">
+    <main className={PAGE_MAIN}>
       {/* Header */}
-      <header className="flex h-16 items-center justify-between border-b border-line lg:h-19.5">
-        <Brand />
-        <div className="ml-auto flex items-center gap-2 sm:gap-4 lg:gap-5.5">
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center gap-2 rounded px-1 text-xs text-[#5f645b] no-underline transition-colors hover:text-[#171a15] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171a15]"
-          >
-            <ArrowLeft size={16} aria-hidden="true" />
-            {/* En móvil muy chico queda solo el icono, pero accesible */}
-            <span className="sr-only sm:not-sr-only">
-              {t("common.backHome")}
-            </span>
-          </Link>
-          <LanguageDropdown />
-        </div>
-      </header>
+      <SiteHeader />
 
       {/* Contenido */}
       <section className="mx-auto grid w-full max-w-120 flex-1 grid-cols-1 content-center gap-8 py-10 md:gap-10 md:py-14 lg:max-w-237.5 lg:grid-cols-[minmax(0,1fr)_minmax(360px,440px)] lg:items-center lg:gap-16 lg:py-21 xl:gap-22.5">
@@ -72,11 +56,7 @@ export default function RegisterPage() {
           <p className="mt-5 max-w-97.5 text-sm leading-7 text-[#676c63] lg:mt-6">
             {t("register.intro")}
           </p>
-          <div className="mt-6 flex items-center gap-2.5 text-xs text-[#5f645b] lg:mt-7.75">
-            <span
-              aria-hidden="true"
-              className="size-1.75 shrink-0 rounded-full bg-lime shadow-[0_0_0_3px_#77cc5a22]"
-            />
+          <div className="mb-0 mt-6 flex items-center gap-2.5 text-xs text-[#5f645b] lg:mt-7.75">
             <span>{t("register.networkNote")}</span>
           </div>
         </div>

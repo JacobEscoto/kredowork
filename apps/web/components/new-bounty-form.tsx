@@ -397,9 +397,6 @@ export function NewBountyForm({
                   <span className="font-medium">
                     Specification SHA-256 hash
                   </span>
-                  <span className="text-[#3f6f2a] sm:ml-auto">
-                    Calculated on this device
-                  </span>
                 </div>
                 <code className="break-all font-mono text-xs leading-5 text-[#171a15]">
                   {specHash ||
