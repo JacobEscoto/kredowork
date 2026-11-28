@@ -1,51 +1,107 @@
-# KredoWork
+<div align="center">
 
-## Network notice
-KredoWork operates **exclusively on Solana Devnet** using test SOL with no real monetary value. It is **not deployed on Mainnet** and no real funds are held or transferred.
+<h1>KredoWork</h1>
 
-## Project overview
-Open-source maintenance and developer tooling often stalls on small, well-scoped tasks due to slow grant processes, centralized escrow control, and unverified reviews.
+<p>
+  <strong>Trustless Micro-Bounty Settlement, Quorum Reviews &amp; Bonded 3-Arbiter Dispute Resolution on Solana</strong>
+</p>
 
-**KredoWork** turns micro-bounty settlement into a deterministic on-chain primitive:
+<p>
+  <img src="https://img.shields.io/badge/Solana-Devnet_Live-171a15?style=for-the-badge&logo=solana&logoColor=a3e635" alt="Solana Devnet Live" />
+  <img src="https://img.shields.io/badge/Anchor_Rust-70_LiteSVM_Tests_Passing-171a15?style=for-the-badge&logo=rust&logoColor=a3e635" alt="70 LiteSVM Tests Passing" />
+  <img src="https://img.shields.io/badge/Indexer-Azure_Container_Apps-171a15?style=for-the-badge&logo=microsoftazure&logoColor=a3e635" alt="Azure Container Apps" />
+  <img src="https://img.shields.io/badge/Client-%40solana%2Fkit-171a15?style=for-the-badge" alt="@solana/kit" />
+  <img src="https://img.shields.io/badge/License-GPL--3.0-171a15?style=for-the-badge" alt="GPL-3.0 License" />
+</p>
 
-- **Problem:** Existing platforms rely on admin master keys, allow unilateral scope changes or unfair rejections, and risk locking funds when parties go inactive.
-- **Solution:** KredoWork freezes task criteria upfront via SHA-256 hashing, locks funds in isolated per-task vaults, verifies deliveries off-chain, and enforces time-bounded state transitions on-chain.
+</div>
 
-## Key innovations
-1. **Zero master-key architecture & permissionless payouts:** Once a submission passes review and the optimistic window expires, any wallet can execute `finalize_payout`. Neither sponsors nor platform admins can stall approved funds.
-2. **Symmetric two-sided reputation:** `ReputationProfile` tracks on-chain reliability for both contributors (completions, disputes won) and reviewers (overturn rate, review SLA compliance).
-3. **Bonded dispute resolution:** Contested rejections or approvals escalate via economic bonds (`DisputeAccount`) resolved by a 3-arbitrator subcommittee (2-of-3 majority) with timeout defaults.
-4. **Deterministic timeouts:** Every non-terminal state in the 9-state bounty machine includes a timeout escape hatch, preventing dead-end fund locks.
+> **Network Notice:** KredoWork operates **exclusively on Solana Devnet** using test SOL with no real monetary value.
+
+---
+
+## 30-Second Judge Verification
+
+| Artifact | Verification Link / Identifier |
+| :--- | :--- |
+| **Live Web App (Vercel)** | [`KredoWork`](https://kredowork.vercel.app/) |
+| **Solana Devnet Program ID** | [`2xudVYfkKXUSF5vdbhgXpV3bG8m479iE2xG2EyLi8o3j`](https://explorer.solana.com/address/2xudVYfkKXUSF5vdbhgXpV3bG8m479iE2xG2EyLi8o3j?cluster=devnet) |
+| **On-Chain Test Suite** | **`70 / 70` Rust LiteSVM integration tests passing** (`programs/kredowork/tests/`) |
+| **Off-Chain Event Indexer** | Containerized TypeScript worker running on **Azure Container Apps** (`/health` active) |
+
+---
+
+## The Problem vs. KredoWork's Solution
+
+Most Web3 bounty tools simply wrap a basic escrow around a **single centralized verifier keypair**, if the off-chain oracle goes offline or acts maliciously, contributors never get paid. Meanwhile, traditional platforms charge up to 20% fees and settle disputes behind closed doors.
+
+**KredoWork removes single points of failure completely:**
+
+1. **Zero Master-Key Architecture & Permissionless Payouts:** Task criteria are frozen upfront via SHA-256 hashing and SOL is locked in an isolated per-bounty PDA vault. Once approved by reviewer quorum and the optimistic challenge window elapses, **any wallet** can trigger `finalize_payout`. Neither sponsors nor platform admins can freeze or claw back approved funds.
+2. **Quorum Reviews & Optimistic Challenge Windows:** Workspaces define independent authorized reviewers and approval thresholds (`M-of-N`). Reaching quorum opens a transparent on-chain challenge window before funds settle.
+3. **Bonded 3-Arbiter Dispute Resolution:** Contested rejections or pre-approvals escalate via economic bonds (`DisputeAccount`) resolved by a 3-arbitrator panel (2-of-3 majority) with deterministic timeout defaults—eliminating unilateral rejection abuse.
+4. **Symmetric Two-Sided Reputation (`ReputationProfile`):** Tracks verifiable on-chain reliability for both contributors (completions, disputes won) and reviewers (overturn rate, SLA compliance).
+5. **Deterministic Timeout Escape Hatches:** Every non-terminal state in the 9-state bounty machine enforces strict deadlines so funds can never be permanently stranded.
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart LR
+    subgraph Client["Next.js Web App (Vercel)"]
+        UI["Workspace, Bounty & Arbitration UI<br/>@solana/kit + SHA-256 Hashing"]
+    end
+
+    subgraph Chain["Solana Devnet (Anchor Program)"]
+        WS["Workspace PDA<br/>Reviewers & Quorum Rules"]
+        BN["Bounty & Escrow Vault PDAs<br/>9-State Machine + Timeouts"]
+        DP["Dispute PDA<br/>Economic Bonds + 2-of-3 Arbiters"]
+        RP["ReputationProfile PDA<br/>Symmetric On-Chain History"]
+    end
+
+    subgraph Infra["Cloud Indexing & Storage"]
+        AZ["Azure Container Apps<br/>TypeScript Event Indexer (@solana/kit)"]
+        SB["Supabase PostgreSQL<br/>RLS + Off-Chain Payloads & Auth"]
+    end
+
+    UI -->|"Signed Devnet Tx"| WS & BN & DP & RP
+    UI -->|"Off-chain Spec / Evidence"| SB
+    Chain -->|"Confirmed Tx Stream"| AZ
+    AZ -->|"Sync Canonical State"| SB
+    SB -->|"Fast Queries & Profiles"| UI
+```
 
 ## Tech stack
-- **On-chain program:** Anchor + Rust, deployed on Solana Devnet (`programs/kredowork/`).
-- **Database & auth:** Supabase (PostgreSQL + GitHub OAuth).
-- **Off-chain indexer:** Node.js / TypeScript Devnet event listener that syncs program events to Supabase (`indexer/`).
-- **Frontend:** Next.js + Tailwind CSS (`apps/web/`) with Solana Wallet Adapter.
+- **On-chain program:** Rust + Anchor, 15 instructions, 9-state deterministic machine, verified with **70 LiteSVM integration tests.**
+- **Off-chain event indexer:** Node.js / TypeScript worker built with `@solana/kit`, containerized via Docker and deployed continously to **Azure Container Apps** via GitHub Actions.
+- **Database & Auth:** PostgreSQL with Row Level Security (RLS), GitHub OAuth + Solana wallet signature linking, storing rich off-chain task specs, delivery links, and dispute evidence payloads.
+- **Frontend:** Next.js (App Router), React, Tailwind CSS, bilingual UI (`EN` / `ES`), built natively on `@solana/kit`.
 
-## Repository structure
+## Repository Structure
 ```text
 kredowork/
 ├── programs/
-│   └── kredowork/          # Anchor on-chain program (Rust, state machine, LiteSVM tests)
+│   └── kredowork/              # Anchor Rust program (15 instructions, 70 LiteSVM tests)
 ├── apps/
-│   └── web/                # Next.js + Tailwind CSS frontend
-│       ├── app/            # App Router pages and route handlers
-│       ├── components/     # UI components (brand, buttons, forms, pages)
+│   ├── indexer/                # TypeScript Devnet indexer deployed on Azure Container Apps
+│   │   ├── src/                # Account/event decoder, Supabase sync & /health endpoint
+│   │   └── Dockerfile
+│   └── web/                    # Next.js + Tailwind CSS frontend (Vercel)
+│       ├── app/                # App Router pages & REST API routes
+│       ├── components/         # BountyDetail (escrow, quorum, 3-arbiter UI), forms & profiles
 │       ├── lib/
-│       │   ├── anchor/     # Anchor IDL, PDA helpers, and Solana client
-│       │   ├── supabase/   # Browser and admin Supabase clients
-│       │   └── translations/ # i18n strings (English and Spanish)
+│       │   ├── anchor/         # Generated IDL, PDA derivations & typed @solana/kit client
+│       │   ├── solana/         # Browser wallet transaction signer & Devnet RPC helpers
+│       │   └── supabase/       # Browser & service-role Supabase clients
 │       └── public/
-│           ├── icon.svg                # Color logo (navigation and UI)
-│           └── icon-black-and-white.svg # Monochrome logo (footer only)
-├── indexer/                # Node.js / TypeScript Devnet event listener (Supabase sync)
+├── .github/workflows/          # CI/CD pipeline for Azure Container Apps indexer
+├── security.json               # Solana on-chain security.txt metadata
 ├── Anchor.toml
-├── Cargo.toml
-└── README.md
+└── Cargo.toml
 ```
 
-## Setup
+## Quickstart & Local Development
 
 ### Prerequisites
 - Rust & Cargo (pinned to 1.89.0 via `rust-toolchain.toml`)
@@ -53,66 +109,50 @@ kredowork/
 - Anchor CLI 1.2.2
 - Node.js v24 and pnpm 12
 
-### 1. Clone and install dependencies
+### 1. Clone the Repository
 ```bash
-git clone https://github.com/JacobEscoto/kredowork.git kredowork
+git clone https://github.com/JacobEscoto/kredowork.git
 cd kredowork
-
-# Anchor program
-cd programs/kredowork
-cargo build
-
-# Frontend
-cd ../../apps/web
-pnpm install
 ```
 
-### 2. Environment variables
-
-Create `apps/web/.env.local`:
-
-```env
-NEXT_PUBLIC_SOLANA_NETWORK=devnet
-NEXT_PUBLIC_SOLANA_RPC_URL=https://api.devnet.solana.com
-NEXT_PUBLIC_PROGRAM_ID=<devnet program id>
-NEXT_PUBLIC_SUPABASE_URL=<supabase project url>
-NEXT_PUBLIC_SUPABASE_ANON_KEY=<supabase anon key>
-SUPABASE_SERVICE_ROLE_KEY=<supabase service role key>
-```
-
-- `NEXT_PUBLIC_SOLANA_NETWORK` — target network (devnet).
-- `NEXT_PUBLIC_SOLANA_RPC_URL` — Devnet RPC endpoint.
-- `NEXT_PUBLIC_PROGRAM_ID` — deployed KredoWork program ID on Devnet.
-- `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` — public Supabase client (browser).
-- `SUPABASE_SERVICE_ROLE_KEY` — admin Supabase client (server only).
-
-### 3. Run the applications
-
-Frontend (Next.js dev server):
-```bash
-cd apps/web
-pnpm dev        # http://localhost:3000
-pnpm build      # production build
-pnpm start      # production server
-```
-
-Anchor program tests (70 LiteSVM integration tests):
+### 2. Build & Run the 70 LiteSVM Integration Tests
 ```bash
 cd programs/kredowork
-anchor build    # builds the program and runs the test suite
 cargo test
 ```
 
-Indexer:
-```bash
-cd indexer
-pnpm install
-pnpm dev        # Devnet event listener syncing to Supabase
+### 3. Configure & Run the Frontend (`apps/web`)
+
+Create `apps/web/.env.local`:
+
+```
+NEXT_PUBLIC_SOLANA_NETWORK=devnet
+NEXT_PUBLIC_SOLANA_RPC_URL=https://api.devnet.solana.com
+NEXT_PUBLIC_PROGRAM_ID=2xudVYfkKXUSF5vdbhgXpV3bG8m479iE2xG2EyLi8o3j
+NEXT_PUBLIC_SUPABASE_URL=<supabase-project-url>
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<supabase-publishable-key>
+SUPABASE_SERVICE_ROLE_KEY=<supabase-service-role-key>
 ```
 
-### 4. Solana CLI (Devnet)
 ```bash
-solana config set --url https://api.devnet.solana.com
-solana address
-solana airdrop 2
+cd apps/web
+pnpm install
+pnpm dev
 ```
+
+### 4. Run the Event Indexer Locally (`apps/indexer`)
+```bash
+cd apps/indexer
+pnpm install
+pnpm dev
+```
+
+## Roadmap to Mainnet (v2)
+- **SPL Token & USDC Escrows:** Allow sponsors to fund tasks in USDC alongside native SOL.
+- **VRF-Based Arbiter Selection:** Replace manual arbiter nomination with verifiable randomness (Switchboard / Orao VRF) weighted by on-chain reputation.
+- **Automated GitHub Action Verification:** Cryptographically attest merged PRs and CI test results before opening the quorum window.
+- **Milestone Based & Multi-Contributor Bounties:** Split large escrows across phased deliverables or multiple collaborators.
+- **Gasless Contributor Submissions:** Integrate session keys / fee relayers so newcomers can submit work without holding SOL upfront.
+
+## License
+Released under the [GNU General Public License v3.0 LICENSE](LICENSE)
