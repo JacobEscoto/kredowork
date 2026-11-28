@@ -10,10 +10,12 @@ import {
   Clock3,
   Coins,
   Copy,
+  FolderPlus,
   Inbox,
   KeyRound,
   Lock,
   Menu,
+  Plus,
   Search,
   SearchX,
   ShieldCheck,
@@ -61,7 +63,6 @@ const statusPill: Record<Status, string> = {
   REJECTED: "bg-[#f8e3df] text-[#8c2f22]",
 };
 
-// Mismo grid para encabezado y filas (solo desde lg)
 const ROW_GRID =
   "lg:grid-cols-[minmax(0,2.6fr)_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1.1fr)_minmax(0,1fr)_1.5rem]";
 
@@ -162,6 +163,20 @@ export default function BountyExplorer({ bounties }: { bounties: Bounty[] }) {
               {t("nav.bounties")}
             </Link>
             <Link
+              href="/bounties/new"
+              onClick={() => setMobileNav(false)}
+              className="flex min-h-12 items-center border-l-2 border-transparent px-3 text-sm text-[#5f645b] no-underline hover:bg-[#f7f8f5]"
+            >
+              New Bounty
+            </Link>
+            <Link
+              href="/workspaces/new"
+              onClick={() => setMobileNav(false)}
+              className="flex min-h-12 items-center border-l-2 border-transparent px-3 text-sm text-[#5f645b] no-underline hover:bg-[#f7f8f5]"
+            >
+              New Workspace
+            </Link>
+            <Link
               href="/about"
               onClick={() => setMobileNav(false)}
               className="flex min-h-12 items-center border-l-2 border-transparent px-3 text-sm text-[#5f645b] no-underline hover:bg-[#f7f8f5]"
@@ -188,13 +203,22 @@ export default function BountyExplorer({ bounties }: { bounties: Bounty[] }) {
           <p className="mb-6 mt-4 max-w-117.5 text-sm leading-7 text-[#5f645b] sm:text-[15px]">
             {t("bounties.title")}
           </p>
-          <a
-            href="#bounties"
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-lime px-5 text-sm font-semibold text-[#171a15] no-underline transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171a15] sm:w-auto"
-          >
-            {t("home.bottomOpenTasks")}
-            <ArrowDown size={16} aria-hidden="true" />
-          </a>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/bounties/new"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-lime px-5 text-sm font-semibold text-[#171a15] no-underline transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171a15] sm:w-auto"
+            >
+              <Plus size={16} aria-hidden="true" />
+              New Bounty
+            </Link>
+            <a
+              href="#bounties"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 px-3 text-sm font-medium text-[#41463d] no-underline transition-colors hover:text-[#171a15] sm:w-auto"
+            >
+              {t("home.bottomOpenTasks")}
+              <ArrowDown size={15} aria-hidden="true" />
+            </a>
+          </div>
         </div>
 
         <ul
@@ -224,17 +248,36 @@ export default function BountyExplorer({ bounties }: { bounties: Bounty[] }) {
 
       {/* Marketplace */}
       <section id="bounties" className="flex-1 py-10 sm:py-12">
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-          <h2 className="m-0 text-[clamp(1.6rem,4vw,1.8rem)] font-semibold tracking-[-0.04em] text-[#171a15]">
-            {t("bounties.title")}
-            <span className="text-lime">.</span>
-          </h2>
-          <div className="flex items-center gap-2 text-xs text-[#6b7066]">
-            <span
-              aria-hidden="true"
-              className="size-1.5 rounded-full bg-lime shadow-[0_0_0_3px_#77cc5a22]"
-            />
-            {t("bounties.updated")}
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <div>
+            <h2 className="m-0 text-[clamp(1.6rem,4vw,1.8rem)] font-semibold tracking-[-0.04em] text-[#171a15]">
+              {t("bounties.title")}
+              <span className="text-lime">.</span>
+            </h2>
+            <div className="mt-1 flex items-center gap-2 text-xs text-[#6b7066]">
+              <span
+                aria-hidden="true"
+                className="size-1.5 rounded-full bg-lime shadow-[0_0_0_3px_#77cc5a22]"
+              />
+              {t("bounties.updated")}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <Link
+              href="/workspaces/new"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-[#cfd5c9] bg-white px-3.5 text-xs font-medium text-[#171a15] no-underline transition-colors hover:border-[#171a15] hover:bg-[#f1f3ee]"
+            >
+              <FolderPlus size={14} aria-hidden="true" />
+              New Workspace
+            </Link>
+            <Link
+              href="/bounties/new"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-[#171a15] px-4 text-xs font-semibold text-white no-underline transition-colors hover:bg-[#30372c]"
+            >
+              <Plus size={14} aria-hidden="true" />
+              New Bounty
+            </Link>
           </div>
         </div>
 
@@ -483,14 +526,25 @@ export default function BountyExplorer({ bounties }: { bounties: Bounty[] }) {
                     : t("bounties.emptyDefault")}
               </p>
               {!query && (
-                <button
-                  type="button"
-                  onClick={() => setActive("OPEN")}
-                  className="mt-4 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-[#cfd5c9] bg-white px-4 text-xs font-medium text-[#171a15] transition-colors hover:border-[#171a15] hover:bg-[#f1f3ee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
-                >
-                  {t("home.bottomOpenTasks")}
-                  <ArrowRight size={14} aria-hidden="true" />
-                </button>
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+                  <Link
+                    href="/bounties/new"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-md bg-lime px-4 text-xs font-semibold text-[#171a15] no-underline transition hover:brightness-95"
+                  >
+                    <Plus size={14} aria-hidden="true" />
+                    New Bounty
+                  </Link>
+                  {active !== "OPEN" && (
+                    <button
+                      type="button"
+                      onClick={() => setActive("OPEN")}
+                      className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-[#cfd5c9] bg-white px-4 text-xs font-medium text-[#171a15] transition-colors hover:border-[#171a15] hover:bg-[#f1f3ee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+                    >
+                      {t("home.bottomOpenTasks")}
+                      <ArrowRight size={14} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           )}

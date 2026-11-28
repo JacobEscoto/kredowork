@@ -2,12 +2,29 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import Brand from "@/components/brand";
-import { ArrowLeft, ArrowRight, Plus, Trash2 } from "lucide-react";
-import { isAddress } from "@solana/kit";
+import {
+  ArrowLeft,
+  ArrowRight,
+  LoaderCircle,
+  Plus,
+  Trash2,
+  Wallet,
+} from "lucide-react";
+import { address, isAddress } from "@solana/kit";
 import { useTranslation } from "@/components/language-provider";
+import { KredoworkClient } from "@/lib/anchor/client";
+import {
+  connectBrowserWallet,
+  devnetRpc,
+  signAndSendDevnetInstruction,
+  toPayerAddress,
+  type WalletAccountPair,
+} from "@/lib/solana/wallet-tx";
 
 export function WorkspaceForm() {
+  const router = useRouter();
   const { translate: t } = useTranslation();
   const [reviewers, setReviewers] = useState([""]);
   const [reviewerError, setReviewerError] = useState("");
@@ -17,18 +34,96 @@ export function WorkspaceForm() {
   const [claimWindow, setClaimWindow] = useState("72");
   const [workWindow, setWorkWindow] = useState("168");
   const [reviewWindow, setReviewWindow] = useState("48");
+  const [quorum, setQuorum] = useState("1");
+
+  const [walletPair, setWalletPair] = useState<WalletAccountPair | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [txError, setTxError] = useState("");
 
   const updateReviewer = (index: number, value: string) =>
     setReviewers((current) =>
       current.map((reviewer, i) => (i === index ? value : reviewer)),
     );
   const addReviewer = () =>
-    setReviewers((current) => current.length < 8 ? [...current, ""] : current);
+    setReviewers((current) =>
+      current.length < 8 ? [...current, ""] : current,
+    );
   const removeReviewer = (index: number) =>
     setReviewers((current) => current.filter((_, i) => i !== index));
 
+  const activeReviewers = reviewers.map((r) => r.trim()).filter(Boolean);
+
+  async function handlePublishWorkspace() {
+    setTxError("");
+    setSubmitting(true);
+    try {
+      const pair = walletPair ?? (await connectBrowserWallet());
+      setWalletPair(pair);
+
+      const authority = toPayerAddress(pair);
+      const workspaceId = BigInt(Date.now());
+      const feeBps = 250;
+      const challengeBondBps = 500;
+      const optimisticWindowSec = Number(reviewWindow) * 3600;
+      const reviewTimeoutSecs = Number(workWindow) * 3600;
+      const quorumThreshold = Math.min(
+        Math.max(1, Number(quorum) || 1),
+        activeReviewers.length,
+      );
+
+      const client = new KredoworkClient(devnetRpc);
+      const { instruction, workspace } =
+        await client.buildInitializeWorkspaceIx(authority, {
+          workspaceId,
+          quorumThreshold,
+          maxSubmissionAttempts: 3,
+          challengeWindowSecs: BigInt(optimisticWindowSec),
+          reviewTimeoutSecs: BigInt(reviewTimeoutSecs),
+          feeBps,
+          bondBps: challengeBondBps,
+          reviewers: activeReviewers.map((r) => address(r)),
+        });
+
+      await signAndSendDevnetInstruction(pair, instruction);
+
+      const res = await fetch("/api/workspaces", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          workspace_pda: workspace,
+          authority_pubkey: pair.account.address,
+          name: workspaceName.trim(),
+          description: description.trim(),
+          reviewers: activeReviewers,
+          fee_bps: feeBps,
+          challenge_bond_bps: challengeBondBps,
+          optimistic_window_sec: optimisticWindowSec,
+        }),
+      });
+
+      const payload = (await res.json().catch(() => ({}))) as {
+        error?: string;
+      };
+      if (!res.ok) {
+        throw new Error(
+          payload.error ||
+            "Workspace created on-chain, but metadata save failed.",
+        );
+      }
+
+      router.push("/bounties/new");
+      router.refresh();
+    } catch (err) {
+      setTxError(
+        err instanceof Error ? err.message : "Failed to create workspace.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
-    <main className="min-h-screen max-w-[1440px] mx-auto px-[6.25%] flex flex-col max-[1050px]:px-[4%] max-[760px]:px-[22px] max-[460px]:px-[17px]">
+    <main className="min-h-screen max-w-360 mx-auto px-[6.25%] flex flex-col max-[1050px]:px-[4%] max-[760px]:px-[22px] max-[460px]:px-[17px]">
       <header className="h-[78px] flex items-center justify-between border-b border-line max-[760px]:h-[66px]">
         <Brand />
         <Link
@@ -61,17 +156,27 @@ export function WorkspaceForm() {
               className="flex flex-col gap-5"
               onSubmit={(event) => {
                 event.preventDefault();
-                const activeReviewers = reviewers.map((reviewer) => reviewer.trim()).filter(Boolean);
                 const unique = new Set(activeReviewers);
-                if (activeReviewers.length < 1 || activeReviewers.length > 8 || activeReviewers.some((reviewer) => !isAddress(reviewer)) || unique.size !== activeReviewers.length) {
+                if (
+                  activeReviewers.length < 1 ||
+                  activeReviewers.length > 8 ||
+                  activeReviewers.some((reviewer) => !isAddress(reviewer)) ||
+                  unique.size !== activeReviewers.length
+                ) {
                   setReviewerError(t("workspace.reviewersInvalid"));
                   return;
                 }
-                if ([claimWindow, workWindow, reviewWindow].some((window) => !Number.isInteger(Number(window)) || Number(window) <= 0)) {
+                if (
+                  [claimWindow, workWindow, reviewWindow].some(
+                    (window) =>
+                      !Number.isInteger(Number(window)) || Number(window) <= 0,
+                  )
+                ) {
                   setReviewerError(t("workspace.windowsInvalid"));
                   return;
                 }
                 setReviewerError("");
+                setTxError("");
                 setReviewed(true);
               }}
             >
@@ -126,8 +231,12 @@ export function WorkspaceForm() {
               <p className="m-0 text-xs text-muted">
                 Add Solana addresses that can approve submissions (1–8, unique).
               </p>
-              <p className="m-0 p-3 border border-[#e4c5a3] bg-[#fffaf4] text-[#59442f] text-xs" role="note">
-                {t("workspace.authorityReviewerInfo")} {t("workspace.independentReviewers")}
+              <p
+                className="m-0 p-3 border border-[#e4c5a3] bg-[#fffaf4] text-[#59442f] text-xs"
+                role="note"
+              >
+                {t("workspace.authorityReviewerInfo")}{" "}
+                {t("workspace.independentReviewers")}
               </p>
               <div className="flex flex-col gap-2.5">
                 {reviewers.map((reviewer, index) => (
@@ -161,14 +270,27 @@ export function WorkspaceForm() {
                   </div>
                 ))}
               </div>
-              <button
-                type="button"
-                className="self-start inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-line bg-white text-[#3d4439] text-xs cursor-pointer hover:bg-soft disabled:opacity-50"
-                onClick={addReviewer}
-                disabled={reviewers.length >= 8}
-              >
-                <Plus size={14} /> Add reviewer
-              </button>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-line bg-white text-[#3d4439] text-xs cursor-pointer hover:bg-soft disabled:opacity-50"
+                  onClick={addReviewer}
+                  disabled={reviewers.length >= 8}
+                >
+                  <Plus size={14} /> Add reviewer
+                </button>
+                <label className="flex items-center gap-2 text-xs text-[#3d4439] ml-auto">
+                  <span>Approval quorum</span>
+                  <input
+                    className="w-16 px-2 py-1.5 border border-line bg-white text-xs text-center"
+                    type="number"
+                    min="1"
+                    max={Math.max(1, activeReviewers.length)}
+                    value={quorum}
+                    onChange={(event) => setQuorum(event.target.value)}
+                  />
+                </label>
+              </div>
               <div className="flex items-center gap-2.5 pt-4 border-t border-line">
                 <span className="text-[11px] font-semibold text-[#528d3a]">
                   03
@@ -227,7 +349,11 @@ export function WorkspaceForm() {
                   </div>
                 </label>
               </div>
-              {reviewerError && <p className="m-0 text-xs text-[#a24132]" role="alert">{reviewerError}</p>}
+              {reviewerError && (
+                <p className="m-0 text-xs text-[#a24132]" role="alert">
+                  {reviewerError}
+                </p>
+              )}
               <button
                 className="self-start inline-flex items-center gap-2.5 min-h-[46px] px-5 rounded-md bg-[#171a15] text-white border-0 text-xs font-medium cursor-pointer transition-colors duration-180 hover:bg-[#30372c]"
                 type="submit"
@@ -244,7 +370,8 @@ export function WorkspaceForm() {
                 Review your workspace
               </h2>
               <p className="m-0 text-xs text-muted">
-                The settings are ready to prepare the transaction.
+                Sign with your Solana Devnet wallet to initialize this workspace
+                on-chain.
               </p>
               <dl className="w-full m-0 divide-y divide-line border-y border-line text-xs">
                 <div className="py-3 flex justify-between gap-4">
@@ -254,9 +381,9 @@ export function WorkspaceForm() {
                   </dd>
                 </div>
                 <div className="py-3 flex justify-between gap-4">
-                  <dt className="text-muted">Reviewers</dt>
+                  <dt className="text-muted">Reviewers (quorum {quorum})</dt>
                   <dd className="m-0 font-medium text-[#171a15]">
-                    {reviewers.filter(Boolean).length || "None added yet"}
+                    {activeReviewers.length}
                   </dd>
                 </div>
                 <div className="py-3 flex justify-between gap-4">
@@ -267,17 +394,41 @@ export function WorkspaceForm() {
                   </dd>
                 </div>
               </dl>
-              <button
-                type="button"
-                className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-md bg-[#171a15] text-white border-0 text-xs cursor-pointer hover:bg-[#30372c]"
-                onClick={() => setReviewed(false)}
-              >
-                Back to editing
-              </button>
-              <p className="m-0 text-[11px] text-[#8a8e85]">
-                On-chain publishing will be available when a compatible wallet
-                is connected.
-              </p>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  disabled={submitting}
+                  className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-md bg-[#171a15] text-white border-0 text-xs font-medium cursor-pointer hover:bg-[#30372c] disabled:opacity-60"
+                  onClick={() => void handlePublishWorkspace()}
+                >
+                  {submitting ? (
+                    <LoaderCircle size={15} className="animate-spin" />
+                  ) : (
+                    <Wallet size={15} />
+                  )}
+                  {submitting
+                    ? "Signing on Devnet..."
+                    : "Sign & create workspace"}
+                </button>
+                <button
+                  type="button"
+                  disabled={submitting}
+                  className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-md border border-line bg-white text-[#171a15] text-xs cursor-pointer hover:bg-soft disabled:opacity-60"
+                  onClick={() => setReviewed(false)}
+                >
+                  Back to editing
+                </button>
+              </div>
+
+              {txError && (
+                <p
+                  role="alert"
+                  className="m-0 w-full border border-[#e3b9b2] bg-[#fbece9] p-3 text-xs text-[#a24132]"
+                >
+                  {txError}
+                </p>
+              )}
             </div>
           )}
         </section>
