@@ -15,13 +15,19 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v4
+
+      - name: Normalize image name to lowercase
+        id: image
+        run: echo "name=ghcr.io/$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')/kredowork-indexer:latest" >> "$GITHUB_OUTPUT"
+
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+
       - uses: docker/build-push-action@v6
         with:
           context: ./apps/indexer
           push: true
-          tags: ghcr.io/${{ github.repository_owner }}/kredowork-indexer:latest
+          tags: ${{ steps.image.outputs.name }}
