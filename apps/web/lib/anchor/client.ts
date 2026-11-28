@@ -305,9 +305,10 @@ export function decodeBountyAccount(data: ReadonlyUint8Array): BountyAccount {
     rewardAmount: raw.rewardAmount,
     lockedBond: raw.lockedBond,
     specHash: new Uint8Array(raw.specHash),
-    deliveryHash: raw.deliveryHash.__option === "Some"
-      ? new Uint8Array(raw.deliveryHash.value)
-      : null,
+    deliveryHash:
+      raw.deliveryHash.__option === "Some"
+        ? new Uint8Array(raw.deliveryHash.value)
+        : null,
     status: BOUNTY_STATUS_VALUES[raw.status] ?? "Open",
     deadlineTs: raw.deadlineTs,
     submittedAtTs: unwrapOption(raw.submittedAtTs),
@@ -331,9 +332,10 @@ export function decodeDisputeAccount(data: ReadonlyUint8Array): DisputeAccount {
     challengeBond: raw.challengeBond,
     defenseBond: raw.defenseBond,
     challengeEvidenceHash: new Uint8Array(raw.challengeEvidenceHash),
-    defenseEvidenceHash: raw.defenseEvidenceHash.__option === "Some"
-      ? new Uint8Array(raw.defenseEvidenceHash.value)
-      : null,
+    defenseEvidenceHash:
+      raw.defenseEvidenceHash.__option === "Some"
+        ? new Uint8Array(raw.defenseEvidenceHash.value)
+        : null,
     arbiters: raw.arbiters,
     votesForChallenger: raw.votesForChallenger,
     votesForRespondent: raw.votesForRespondent,

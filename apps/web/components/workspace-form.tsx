@@ -16,7 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import SiteHeader from "@/components/site-header";
-import { PAGE_MAIN, INPUT, BTN_PRIMARY, BTN_OUTLINE } from "../lib/ui";
+import { PAGE_MAIN, INPUT, BTN_PRIMARY, BTN_OUTLINE } from "@/lib/ui";
 import { address, isAddress } from "@solana/kit";
 import { useTranslation } from "@/components/language-provider";
 import { KredoworkClient } from "@/lib/anchor/client";

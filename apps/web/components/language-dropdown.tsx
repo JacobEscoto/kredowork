@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronDown, Globe, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useTranslation } from "./language-provider";
+import { useTranslation } from "@/components/language-provider";
 import type { Locale } from "@/lib/translations";
 
 const LANGUAGE_OPTIONS: { value: Locale; labelKey: string }[] = [
@@ -60,18 +60,14 @@ export function LanguageDropdown() {
         <span className="font-semibold tracking-[0.04em] uppercase">
           {lang.toUpperCase()}
         </span>
-        <ChevronDown
-          size={11}
-          className="text-[#74776f]"
-          aria-hidden="true"
-        />
+        <ChevronDown size={11} className="text-[#74776f]" aria-hidden="true" />
       </button>
       {open && (
         <ul
           ref={menuRef}
           role="listbox"
           aria-label={translate("common.changeLanguage")}
-          className="absolute top-[calc(100%+7px)] right-0 min-w-[150px] p-1.5 border border-line bg-white shadow-[0_10px_30px_#11130f18] rounded-lg z-30 flex flex-col"
+          className="absolute top-[calc(100%+7px)] right-0 min-w-37.5 p-1.5 border border-line bg-white shadow-[0_10px_30px_#11130f18] rounded-lg z-30 flex flex-col"
         >
           {LANGUAGE_OPTIONS.map((option) => {
             const active = lang === option.value;

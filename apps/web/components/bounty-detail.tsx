@@ -15,6 +15,7 @@ import {
   ExternalLink,
   FileText,
   FileUp,
+  Gavel,
   HandCoins,
   Layers,
   LoaderCircle,
@@ -26,11 +27,13 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
-import { address } from "@solana/kit";
+import { address, isAddress, type Address } from "@solana/kit";
 import type { Bounty, BountyStatus } from "@/lib/bounties";
 import {
   KredoworkClient,
+  deriveDisputePda,
   deriveReputationProfilePda,
+  type DisputeAccount,
 } from "@/lib/anchor/client";
 import {
   connectBrowserWallet,
@@ -110,7 +113,7 @@ const CONNECTOR =
   "after:absolute after:content-[''] after:left-4.5 after:top-11 after:bottom-2 after:w-px " +
   "md:after:left-12 md:after:right-2 md:after:top-4.5 md:after:bottom-auto md:after:h-px md:after:w-auto";
 
-async function computeDeliveryDigest(value: string) {
+async function computeSha256Digest(value: string) {
   const bytes = new TextEncoder().encode(value);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   const raw = new Uint8Array(digest);
@@ -152,6 +155,10 @@ function formatCountdown(total: number) {
   return days
     ? `${days}d ${hours}h ${minutes}m`
     : `${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}:${remaining.toString().padStart(2, "0")}`;
+}
+
+function shortKey(pubkey: string) {
+  return `${pubkey.slice(0, 4)}…${pubkey.slice(-4)}`;
 }
 
 function StatusBadge({ status }: { status: BountyStatus }) {
@@ -201,6 +208,19 @@ export function BountyDetail({
   const [workspaceReviewers, setWorkspaceReviewers] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
+  // Estado de disputas
+  const [disputeAccount, setDisputeAccount] = useState<DisputeAccount | null>(
+    null,
+  );
+  const [disputePda, setDisputePda] = useState<string>("");
+  const [challengeUrl, setChallengeUrl] = useState("");
+  const [challengeNotes, setChallengeNotes] = useState("");
+  const [arbiter1, setArbiter1] = useState("");
+  const [arbiter2, setArbiter2] = useState("");
+  const [arbiter3, setArbiter3] = useState("");
+  const [defenseUrl, setDefenseUrl] = useState("");
+  const [defenseNotes, setDefenseNotes] = useState("");
+
   useEffect(() => {
     const timer = window.setInterval(
       () => setSecondsLeft((seconds) => Math.max(0, seconds - 1)),
@@ -209,17 +229,19 @@ export function BountyDetail({
     return () => window.clearInterval(timer);
   }, []);
 
-  // Sincronizar estado y reviewers reales desde Solana Devnet al cargar
+  // Sincronizar bounty, workspace y disputa activa desde Solana Devnet
   useEffect(() => {
     if (!chainRecord?.bounty_pda || !chainRecord?.workspace_pda) return;
     let active = true;
     const client = new KredoworkClient(devnetRpc);
+    const bountyAddr = address(chainRecord.bounty_pda);
 
     Promise.all([
-      client.fetchBounty(address(chainRecord.bounty_pda)),
+      client.fetchBounty(bountyAddr),
       client.fetchWorkspace(address(chainRecord.workspace_pda)),
+      client.fetchDisputeByBounty(bountyAddr),
     ])
-      .then(([onChainBounty, onChainWorkspace]) => {
+      .then(([onChainBounty, onChainWorkspace, onChainDispute]) => {
         if (!active) return;
         if (onChainWorkspace) {
           setWorkspaceReviewers(onChainWorkspace.reviewers.map(String));
@@ -235,6 +257,10 @@ export function BountyDetail({
             setWindowEndedOnChain(remaining === 0);
           }
         }
+        if (onChainDispute) {
+          setDisputePda(String(onChainDispute.address));
+          setDisputeAccount(onChainDispute.data);
+        }
       })
       .catch(() => undefined);
 
@@ -242,6 +268,18 @@ export function BountyDetail({
       active = false;
     };
   }, [chainRecord]);
+
+  async function refreshDisputeState() {
+    if (!chainRecord?.bounty_pda) return;
+    const client = new KredoworkClient(devnetRpc);
+    const found = await client.fetchDisputeByBounty(
+      address(chainRecord.bounty_pda),
+    );
+    if (found) {
+      setDisputePda(String(found.address));
+      setDisputeAccount(found.data);
+    }
+  }
 
   async function ensureWallet(): Promise<WalletAccountPair> {
     if (walletPair) return walletPair;
@@ -275,6 +313,26 @@ export function BountyDetail({
     }
   }
 
+  async function saveDisputeMetadata(payload: {
+    dispute_pda: string;
+    bounty_pda: string;
+    challenge_evidence_payload?: Record<string, unknown>;
+    defense_evidence_payload?: Record<string, unknown>;
+  }) {
+    const res = await fetch("/api/disputes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      throw new Error(
+        data.error ||
+          "Dispute transaction succeeded, but metadata save failed.",
+      );
+    }
+  }
+
   const submitWork = async (event: React.ChangeEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrorMessage("");
@@ -301,7 +359,7 @@ export function BountyDetail({
         evidence: evidence.trim(),
       };
       const { raw: deliveryBytes, hex: deliveryHex } =
-        await computeDeliveryDigest(JSON.stringify(deliveryPayload));
+        await computeSha256Digest(JSON.stringify(deliveryPayload));
 
       const ix = await client.buildSubmitWorkIx({
         contributor,
@@ -379,11 +437,11 @@ export function BountyDetail({
 
         setFeedback(
           nextStatus === "PRE_APPROVED"
-            ? `Quorum reached,  bounty pre-approved (${sig.slice(0, 8)}…).`
+            ? `Quorum reached — bounty pre-approved (${sig.slice(0, 8)}…).`
             : `Approval vote recorded on-chain (${sig.slice(0, 8)}…).`,
         );
       } else {
-        let contributorRep: ReturnType<typeof address> | null = null;
+        let contributorRep: Address | null = null;
         if (onChainBounty.claimant) {
           const [repPda] = await deriveReputationProfilePda(
             onChainBounty.claimant,
@@ -502,18 +560,281 @@ export function BountyDetail({
             });
 
       const sig = await signAndSendDevnetInstruction(pair, ix);
-      const nextStatus: BountyStatus =
-        mode === "cancel" ? "EXPIRED" : "EXPIRED";
       await patchMetadata({
         status: mode === "cancel" ? "CANCELLED" : "EXPIRED",
       });
-      setStatus(nextStatus);
+      setStatus("EXPIRED");
       setSecondsLeft(0);
       setFeedback(`Escrow refunded to sponsor (${sig.slice(0, 8)}…).`);
       router.refresh();
     } catch (err) {
       setErrorMessage(
         err instanceof Error ? err.message : "Refund transaction failed.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // ── Handlers de Disputas ───────────────────────────────────────────────────
+
+  async function handleOpenDispute(event: React.ChangeEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrorMessage("");
+    setFeedback("");
+    setBusy(true);
+    try {
+      if (!chainRecord?.bounty_pda || !chainRecord?.workspace_pda) {
+        throw new Error("Missing on-chain bounty PDA metadata.");
+      }
+      const rawArbiters = [arbiter1.trim(), arbiter2.trim(), arbiter3.trim()];
+      if (
+        rawArbiters.some((a) => !isAddress(a)) ||
+        new Set(rawArbiters).size !== 3
+      ) {
+        throw new Error(
+          "Provide 3 unique, valid Solana addresses for the arbitration panel.",
+        );
+      }
+
+      const pair = await ensureWallet();
+      const challenger = toPayerAddress(pair);
+      const wsAddress = address(chainRecord.workspace_pda);
+      const bountyAddress = address(chainRecord.bounty_pda);
+      const client = new KredoworkClient(devnetRpc);
+
+      const onChainBounty = await client.fetchBounty(bountyAddress);
+      if (!onChainBounty) {
+        throw new Error("Bounty account not found on Devnet.");
+      }
+
+      const respondent =
+        onChainBounty.status === "Rejected"
+          ? onChainBounty.rejectedBy
+          : onChainBounty.claimant;
+
+      if (!respondent) {
+        throw new Error(
+          "Could not determine dispute respondent from on-chain bounty state.",
+        );
+      }
+
+      const challengePayload = {
+        bounty_pda: chainRecord.bounty_pda,
+        challenger: pair.account.address,
+        url: challengeUrl.trim() || null,
+        notes: challengeNotes.trim(),
+      };
+      const { raw: challengeBytes } = await computeSha256Digest(
+        JSON.stringify(challengePayload),
+      );
+
+      const { instruction, dispute } = await client.buildChallengeBountyIx({
+        challenger,
+        respondent,
+        workspace: wsAddress,
+        bountyId: onChainBounty.bountyId,
+        challengeEvidenceHash: challengeBytes,
+        arbiterCandidates: rawArbiters.map((a) => address(a)),
+      });
+
+      const sig = await signAndSendDevnetInstruction(pair, instruction);
+
+      await saveDisputeMetadata({
+        dispute_pda: String(dispute),
+        bounty_pda: chainRecord.bounty_pda,
+        challenge_evidence_payload: challengePayload,
+      });
+      await patchMetadata({ status: "DISPUTED" });
+
+      setStatus("DISPUTED");
+      await refreshDisputeState();
+      setFeedback(`Dispute opened on Devnet (${sig.slice(0, 8)}…).`);
+      router.refresh();
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : "Failed to open dispute.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleSubmitDefense(event: React.ChangeEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrorMessage("");
+    setFeedback("");
+    setBusy(true);
+    try {
+      if (!chainRecord?.bounty_pda || !chainRecord?.workspace_pda) {
+        throw new Error("Missing on-chain bounty PDA metadata.");
+      }
+      const pair = await ensureWallet();
+      const respondent = toPayerAddress(pair);
+      const wsAddress = address(chainRecord.workspace_pda);
+      const bountyAddress = address(chainRecord.bounty_pda);
+      const client = new KredoworkClient(devnetRpc);
+
+      const onChainBounty = await client.fetchBounty(bountyAddress);
+      if (!onChainBounty) {
+        throw new Error("Bounty account not found on Devnet.");
+      }
+
+      const [derivedDispute] = await deriveDisputePda(bountyAddress);
+      const activeDisputeAddr = disputePda || String(derivedDispute);
+
+      const defensePayload = {
+        bounty_pda: chainRecord.bounty_pda,
+        respondent: pair.account.address,
+        url: defenseUrl.trim() || null,
+        notes: defenseNotes.trim(),
+      };
+      const { raw: defenseBytes } = await computeSha256Digest(
+        JSON.stringify(defensePayload),
+      );
+
+      const ix = await client.buildSubmitDefenseIx({
+        respondent,
+        workspace: wsAddress,
+        bountyId: onChainBounty.bountyId,
+        defenseEvidenceHash: defenseBytes,
+      });
+
+      const sig = await signAndSendDevnetInstruction(pair, ix);
+
+      await saveDisputeMetadata({
+        dispute_pda: activeDisputeAddr,
+        bounty_pda: chainRecord.bounty_pda,
+        defense_evidence_payload: defensePayload,
+      });
+
+      await refreshDisputeState();
+      setFeedback(`Defense bond & evidence submitted (${sig.slice(0, 8)}…).`);
+      router.refresh();
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : "Failed to submit defense.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleVoteDispute(side: "Challenger" | "Respondent") {
+    setErrorMessage("");
+    setFeedback("");
+    setBusy(true);
+    try {
+      if (!chainRecord?.bounty_pda || !chainRecord?.workspace_pda) {
+        throw new Error("Missing on-chain bounty PDA metadata.");
+      }
+      const pair = await ensureWallet();
+      const arbiter = toPayerAddress(pair);
+      const wsAddress = address(chainRecord.workspace_pda);
+      const bountyAddress = address(chainRecord.bounty_pda);
+      const client = new KredoworkClient(devnetRpc);
+
+      const onChainBounty = await client.fetchBounty(bountyAddress);
+      if (!onChainBounty) {
+        throw new Error("Bounty account not found on Devnet.");
+      }
+
+      const ix = await client.buildVoteDisputeIx({
+        arbiter,
+        workspace: wsAddress,
+        bountyId: onChainBounty.bountyId,
+        side,
+      });
+
+      const sig = await signAndSendDevnetInstruction(pair, ix);
+      await refreshDisputeState();
+      setFeedback(`Arbiter vote cast for ${side} (${sig.slice(0, 8)}…).`);
+      router.refresh();
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : "Failed to cast arbiter vote.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleResolveDispute() {
+    setErrorMessage("");
+    setFeedback("");
+    setBusy(true);
+    try {
+      if (!chainRecord?.bounty_pda || !chainRecord?.workspace_pda) {
+        throw new Error("Missing on-chain bounty PDA metadata.");
+      }
+      const pair = await ensureWallet();
+      const caller = toPayerAddress(pair);
+      const wsAddress = address(chainRecord.workspace_pda);
+      const bountyAddress = address(chainRecord.bounty_pda);
+      const client = new KredoworkClient(devnetRpc);
+
+      const [onChainBounty, onChainWorkspace, disputeRes] = await Promise.all([
+        client.fetchBounty(bountyAddress),
+        client.fetchWorkspace(wsAddress),
+        client.fetchDisputeByBounty(bountyAddress),
+      ]);
+
+      if (!onChainBounty || !onChainWorkspace || !disputeRes) {
+        throw new Error(
+          "Could not load bounty, workspace, or dispute from Devnet.",
+        );
+      }
+
+      const d = disputeRes.data;
+      const challengerWins =
+        d.status === "ResolvedForChallenger" ||
+        d.votesForChallenger > d.votesForRespondent;
+
+      const winner = challengerWins ? d.challenger : d.respondent;
+      const loser = challengerWins ? d.respondent : d.challenger;
+
+      const [winnerRepPda] = await deriveReputationProfilePda(winner);
+      const [loserRepPda] = await deriveReputationProfilePda(loser);
+      const [winnerRepAcc, loserRepAcc] = await Promise.all([
+        client.fetchReputationProfile(winnerRepPda),
+        client.fetchReputationProfile(loserRepPda),
+      ]);
+
+      let reviewerRep: Address | null = null;
+      if (onChainBounty.rejectedBy) {
+        const [revRepPda] = await deriveReputationProfilePda(
+          onChainBounty.rejectedBy,
+        );
+        const revRepAcc = await client.fetchReputationProfile(revRepPda);
+        if (revRepAcc) reviewerRep = revRepPda;
+      }
+
+      const ix = await client.buildResolveDisputeIx({
+        caller,
+        workspace: wsAddress,
+        sponsor: onChainBounty.sponsor,
+        winner,
+        loser,
+        feeRecipient: onChainWorkspace.authority,
+        bountyId: onChainBounty.bountyId,
+        arbiters: d.arbiters,
+        winnerReputation: winnerRepAcc ? winnerRepPda : null,
+        loserReputation: loserRepAcc ? loserRepPda : null,
+        reviewerReputation: reviewerRep,
+      });
+
+      const sig = await signAndSendDevnetInstruction(pair, ix);
+      await patchMetadata({ status: "COMPLETED" });
+      await refreshDisputeState();
+      setStatus("COMPLETED");
+      setSecondsLeft(0);
+      setFeedback(
+        `Dispute resolved and escrow settled on Devnet (${sig.slice(0, 8)}…).`,
+      );
+      router.refresh();
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : "Failed to resolve dispute.",
       );
     } finally {
       setBusy(false);
@@ -562,6 +883,29 @@ export function BountyDetail({
         .filter(Boolean)
     : [];
 
+  const canOpenDispute =
+    (status === "PRE_APPROVED" && secondsLeft > 0) || status === "REJECTED";
+  const showDisputeSection =
+    canOpenDispute || status === "DISPUTED" || Boolean(disputeAccount);
+
+  const connectedPubkey = walletPair?.account.address ?? "";
+  const isArbiter = Boolean(
+    disputeAccount &&
+      connectedPubkey &&
+      disputeAccount.arbiters.map(String).includes(connectedPubkey),
+  );
+  const disputeDeadlinePassed = Boolean(
+    disputeAccount &&
+      Math.floor(Date.now() / 1000) >= Number(disputeAccount.deadlineTs),
+  );
+  const canResolveDispute = Boolean(
+    disputeAccount &&
+      (disputeAccount.status !== "Open" ||
+        disputeAccount.votesForChallenger >= 2 ||
+        disputeAccount.votesForRespondent >= 2 ||
+        disputeDeadlinePassed),
+  );
+
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-360 flex-col px-4 sm:px-6 md:px-8 lg:px-[6.25%]">
       {/* Header */}
@@ -581,7 +925,7 @@ export function BountyDetail({
             <Wallet size={16} aria-hidden="true" />
             <span className="hidden sm:inline">
               {walletPair
-                ? `${walletPair.account.address.slice(0, 4)}…${walletPair.account.address.slice(-4)}`
+                ? shortKey(walletPair.account.address)
                 : "Connect wallet"}
             </span>
           </button>
@@ -736,7 +1080,7 @@ export function BountyDetail({
                   ? "This bounty is expired or cancelled."
                   : status === "REJECTED"
                     ? "The reviewer declined this delivery."
-                    : "A resolution is in progress."}
+                    : "A bonded dispute resolution is in progress."}
               </span>
             </div>
           )}
@@ -1020,41 +1364,263 @@ export function BountyDetail({
             </section>
 
             {/* Disputas */}
-            {((status === "PRE_APPROVED" && secondsLeft > 0) ||
-              status === "REJECTED") && (
+            {showDisputeSection && (
               <section
-                className={`${CARD} flex flex-col gap-4`}
+                className={`${CARD} flex flex-col gap-5`}
                 aria-labelledby="dispute-title"
               >
-                <div
-                  aria-hidden="true"
-                  className="grid size-9 place-items-center rounded-md bg-[#eaf3e4] text-[#3f7a2a]"
-                >
-                  <Scale size={17} />
-                </div>
-                <div>
-                  <h2
-                    id="dispute-title"
-                    className="m-0 mt-1 text-lg font-semibold text-[#171a15]"
-                  >
-                    Disputes
-                  </h2>
-                  <p className="mb-3 mt-2 text-[13px] leading-6 text-[#5f645b]">
-                    {status === "REJECTED"
-                      ? "A dispute can be opened after a rejected delivery."
-                      : "The optimistic review window is still active."}
-                  </p>
-                  <button
-                    type="button"
-                    disabled
-                    className="inline-flex min-h-11 w-full cursor-not-allowed items-center justify-center gap-2 rounded-md border border-line bg-soft px-4 text-xs text-[#6b7066] sm:w-auto"
-                  >
-                    Open a dispute
-                    <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-medium">
-                      Next step
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div
+                      aria-hidden="true"
+                      className="grid size-9 place-items-center rounded-md bg-[#eaf3e4] text-[#3f7a2a]"
+                    >
+                      <Scale size={17} />
+                    </div>
+                    <div>
+                      <h2
+                        id="dispute-title"
+                        className="m-0 text-lg font-semibold text-[#171a15]"
+                      >
+                        Bonded Arbitration
+                      </h2>
+                      <p className="m-0 text-xs text-[#6b7066]">
+                        {disputePda
+                          ? `Dispute PDA: ${shortKey(disputePda)}`
+                          : "3-arbiter quorum resolution on Solana Devnet"}
+                      </p>
+                    </div>
+                  </div>
+                  {disputeAccount && (
+                    <span className="rounded-full bg-[#fbece9] px-2.5 py-0.5 text-xs font-medium text-[#a24132]">
+                      {disputeAccount.status}
                     </span>
-                  </button>
+                  )}
                 </div>
+
+                {/* Paso 1: Abrir disputa cuando está REJECTED o PRE_APPROVED en ventana */}
+                {!disputeAccount && canOpenDispute && (
+                  <form
+                    className="flex flex-col items-stretch gap-4 sm:items-start"
+                    onSubmit={handleOpenDispute}
+                  >
+                    <p className="m-0 text-[13px] leading-6 text-[#5f645b]">
+                      {status === "REJECTED"
+                        ? "Challenge the rejection by posting a challenge bond and nominating 3 independent arbiters."
+                        : "Challenge this pre-approval before the optimistic window closes."}
+                    </p>
+
+                    <label className="flex w-full flex-col gap-1.5 text-xs font-medium text-[#3d4439]">
+                      Supporting link (optional)
+                      <input
+                        className={`${INPUT} h-11`}
+                        type="url"
+                        value={challengeUrl}
+                        onChange={(e) => setChallengeUrl(e.target.value)}
+                        placeholder="https://github.com/..."
+                      />
+                    </label>
+
+                    <label className="flex w-full flex-col gap-1.5 text-xs font-medium text-[#3d4439]">
+                      Challenge rationale & evidence
+                      <textarea
+                        className={`${INPUT} resize-y py-2.5`}
+                        required
+                        rows={3}
+                        value={challengeNotes}
+                        onChange={(e) => setChallengeNotes(e.target.value)}
+                        placeholder="Explain why the acceptance criteria were or were not met"
+                      />
+                    </label>
+
+                    <div className="flex w-full flex-col gap-2">
+                      <span className="text-xs font-medium text-[#3d4439]">
+                        Arbiter panel (3 unique public Solana addresses)
+                      </span>
+                      <input
+                        className={`${INPUT} h-11 font-mono`}
+                        required
+                        placeholder="Arbiter 1 pubkey"
+                        value={arbiter1}
+                        onChange={(e) => setArbiter1(e.target.value)}
+                      />
+                      <input
+                        className={`${INPUT} h-11 font-mono`}
+                        required
+                        placeholder="Arbiter 2 pubkey"
+                        value={arbiter2}
+                        onChange={(e) => setArbiter2(e.target.value)}
+                      />
+                      <input
+                        className={`${INPUT} h-11 font-mono`}
+                        required
+                        placeholder="Arbiter 3 pubkey"
+                        value={arbiter3}
+                        onChange={(e) => setArbiter3(e.target.value)}
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className={BTN_DANGER}
+                    >
+                      {busy ? (
+                        <LoaderCircle size={16} className="animate-spin" />
+                      ) : (
+                        <Gavel size={16} aria-hidden="true" />
+                      )}
+                      {busy ? "Opening dispute..." : "Post bond & open dispute"}
+                    </button>
+                  </form>
+                )}
+
+                {/* Paso 2: Disputa activa on-chain */}
+                {disputeAccount && (
+                  <div className="flex flex-col gap-5">
+                    <dl className="m-0 grid grid-cols-1 gap-3 border-y border-line py-4 text-xs sm:grid-cols-3">
+                      <div>
+                        <dt className="text-[#6b7066]">Challenger</dt>
+                        <dd className="m-0 mt-1 font-mono font-medium text-[#171a15]">
+                          {shortKey(String(disputeAccount.challenger))}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[#6b7066]">Respondent</dt>
+                        <dd className="m-0 mt-1 font-mono font-medium text-[#171a15]">
+                          {shortKey(String(disputeAccount.respondent))}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[#6b7066]">Arbiter votes</dt>
+                        <dd className="m-0 mt-1 font-semibold text-[#171a15]">
+                          Challenger {disputeAccount.votesForChallenger} :{" "}
+                          {disputeAccount.votesForRespondent} Respondent
+                        </dd>
+                      </div>
+                    </dl>
+
+                    <div className="flex flex-col gap-1.5 text-xs">
+                      <span className="font-medium text-[#3d4439]">
+                        Assigned arbiters
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        {disputeAccount.arbiters.map((arb, i) => (
+                          <span
+                            key={i}
+                            className="rounded border border-line bg-soft px-2.5 py-1 font-mono text-[11px] text-[#171a15]"
+                          >
+                            {shortKey(String(arb))}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Defensa del Respondent */}
+                    {disputeAccount.status === "Open" &&
+                      !disputeAccount.defenseEvidenceHash && (
+                        <form
+                          className="flex flex-col items-stretch gap-3 border-t border-line pt-4 sm:items-start"
+                          onSubmit={handleSubmitDefense}
+                        >
+                          <h3 className="m-0 text-sm font-semibold text-[#171a15]">
+                            Submit respondent defense
+                          </h3>
+                          <p className="m-0 text-xs text-[#5f645b]">
+                            The respondent ({shortKey(String(disputeAccount.respondent))}) can match the bond and submit counter-evidence.
+                          </p>
+                          <input
+                            className={`${INPUT} h-11`}
+                            type="url"
+                            value={defenseUrl}
+                            onChange={(e) => setDefenseUrl(e.target.value)}
+                            placeholder="Defense reference URL (optional)"
+                          />
+                          <textarea
+                            className={`${INPUT} resize-y py-2.5`}
+                            required
+                            rows={3}
+                            value={defenseNotes}
+                            onChange={(e) => setDefenseNotes(e.target.value)}
+                            placeholder="Present your defense evidence for the arbiters"
+                          />
+                          <button
+                            type="submit"
+                            disabled={busy}
+                            className={BTN_PRIMARY}
+                          >
+                            {busy ? (
+                              <LoaderCircle
+                                size={16}
+                                className="animate-spin"
+                              />
+                            ) : (
+                              <ShieldCheck size={16} aria-hidden="true" />
+                            )}
+                            Post defense bond & submit
+                          </button>
+                        </form>
+                      )}
+
+                    {/* Votación de Árbitros */}
+                    {disputeAccount.status === "Open" && (
+                      <div className="flex flex-col items-stretch gap-3 border-t border-line pt-4 sm:items-start">
+                        <h3 className="m-0 text-sm font-semibold text-[#171a15]">
+                          Arbiter voting
+                        </h3>
+                        <p className="m-0 text-xs text-[#5f645b]">
+                          {isArbiter
+                            ? "Your connected wallet is on the arbiter panel. Cast your binding vote:"
+                            : "Connect an assigned arbiter wallet to vote on this dispute."}
+                        </p>
+                        <div className="flex w-full flex-col gap-3 sm:flex-row">
+                          <button
+                            type="button"
+                            disabled={busy}
+                            className={BTN_PRIMARY}
+                            onClick={() => void handleVoteDispute("Challenger")}
+                          >
+                            Vote for Challenger
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            className={BTN_DANGER}
+                            onClick={() => void handleVoteDispute("Respondent")}
+                          >
+                            Vote for Respondent
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Resolución final y liquidación */}
+                    {status === "DISPUTED" && canResolveDispute && (
+                      <div className="flex flex-col items-stretch gap-3 border-t border-line pt-4 sm:items-start">
+                        <h3 className="m-0 text-sm font-semibold text-[#171a15]">
+                          Settle dispute on-chain
+                        </h3>
+                        <p className="m-0 text-xs text-[#5f645b]">
+                          Quorum or deadline reached. Execute final settlement to
+                          distribute escrow, bonds, and arbiter rewards.
+                        </p>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          className={BTN_PRIMARY}
+                          onClick={() => void handleResolveDispute()}
+                        >
+                          {busy ? (
+                            <LoaderCircle size={16} className="animate-spin" />
+                          ) : (
+                            <HandCoins size={16} aria-hidden="true" />
+                          )}
+                          Resolve & settle dispute
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </section>
             )}
           </div>

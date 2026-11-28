@@ -1,5 +1,8 @@
 import "server-only";
-import { getMarketplaceBounties, type MarketplaceStatus } from "@/lib/marketplace";
+import {
+  getMarketplaceBounties,
+  type MarketplaceStatus,
+} from "@/lib/marketplace";
 
 export type BountyStatus = MarketplaceStatus | "REJECTED";
 
@@ -17,7 +20,9 @@ export type Bounty = {
 };
 
 export async function getBountyById(id: string): Promise<Bounty | undefined> {
-  const bounty = (await getMarketplaceBounties()).find((item) => item.id === id);
+  const bounty = (await getMarketplaceBounties()).find(
+    (item) => item.id === id,
+  );
   if (!bounty) return undefined;
   return {
     id: bounty.id,

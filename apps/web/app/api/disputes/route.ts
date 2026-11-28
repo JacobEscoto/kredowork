@@ -9,14 +9,33 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid request body" },
+      { status: 400 },
+    );
   }
-  const { dispute_pda, bounty_pda, challenge_evidence_payload, defense_evidence_payload } = body;
-  if (typeof dispute_pda !== "string" || !isAddress(dispute_pda) || typeof bounty_pda !== "string" || !isAddress(bounty_pda)) {
-    return NextResponse.json({ error: "A valid dispute_pda and bounty_pda are required" }, { status: 400 });
+  const {
+    dispute_pda,
+    bounty_pda,
+    challenge_evidence_payload,
+    defense_evidence_payload,
+  } = body;
+  if (
+    typeof dispute_pda !== "string" ||
+    !isAddress(dispute_pda) ||
+    typeof bounty_pda !== "string" ||
+    !isAddress(bounty_pda)
+  ) {
+    return NextResponse.json(
+      { error: "A valid dispute_pda and bounty_pda are required" },
+      { status: 400 },
+    );
   }
   const update: Record<string, unknown> = { dispute_pda, bounty_pda };
-  for (const key of ["challenge_evidence_payload", "defense_evidence_payload"] as const) {
+  for (const key of [
+    "challenge_evidence_payload",
+    "defense_evidence_payload",
+  ] as const) {
     if (key in body) {
       const payload = body[key];
       if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
@@ -25,13 +44,24 @@ export async function POST(request: Request) {
       update[key] = payload;
     }
   }
-  if (!("challenge_evidence_payload" in update) && !("defense_evidence_payload" in update)) {
-    return NextResponse.json({ error: "Evidence payload is required" }, { status: 400 });
+  if (
+    !("challenge_evidence_payload" in update) &&
+    !("defense_evidence_payload" in update)
+  ) {
+    return NextResponse.json(
+      { error: "Evidence payload is required" },
+      { status: 400 },
+    );
   }
-  const { error } = await supabaseAdmin.from("disputes").upsert(update, { onConflict: "dispute_pda" });
+  const { error } = await supabaseAdmin
+    .from("disputes")
+    .upsert(update, { onConflict: "dispute_pda" });
   if (error) {
     console.error("Dispute metadata upsert failed:", error);
-    return NextResponse.json({ error: "Could not save dispute metadata" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Could not save dispute metadata" },
+      { status: 500 },
+    );
   }
   return NextResponse.json({ ok: true });
 }
