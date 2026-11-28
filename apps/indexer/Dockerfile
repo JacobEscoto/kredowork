@@ -9,6 +9,7 @@ RUN pnpm install --frozen-lockfile
 
 COPY tsconfig.json ./
 COPY src ./src
+RUN touch .env
 
 EXPOSE 8080
 
