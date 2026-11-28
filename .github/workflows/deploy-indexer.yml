@@ -30,4 +30,4 @@ jobs:
         with:
           context: ./apps/indexer
           push: true
-          tags: ${{ steps.image.outputs.name }}
+          tags: ${{ steps.image.outputs.name }} ghcr.io/jacobescoto/kredowork-indexer:${{ github.sha }}
