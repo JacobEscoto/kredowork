@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   ArrowLeft,
@@ -16,6 +17,7 @@ import {
   FileUp,
   HandCoins,
   Layers,
+  LoaderCircle,
   Scale,
   Send,
   ShieldCheck,
@@ -24,8 +26,30 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
+import { address } from "@solana/kit";
 import Brand from "@/components/brand";
 import type { Bounty, BountyStatus } from "@/lib/bounties";
+import { KredoworkClient, deriveReputationProfilePda } from "@/lib/anchor/client";
+import {
+  connectBrowserWallet,
+  devnetRpc,
+  signAndSendDevnetInstruction,
+  toPayerAddress,
+  type WalletAccountPair,
+} from "@/lib/solana/wallet-tx";
+
+export type BountyChainRecord = {
+  id: string;
+  bounty_pda: string;
+  workspace_pda: string;
+  creator_pubkey: string;
+  contributor_pubkey: string | null;
+  delivery_hash: string | null;
+  delivery_payload: { url?: string; evidence?: string } | null;
+  spec_payload: { criteria?: string; description?: string; title?: string } | null;
+  status: string;
+  global_deadline_ts: number | string | null;
+};
 
 const stages: BountyStatus[] = [
   "OPEN",
@@ -51,7 +75,7 @@ const stageIcons: Partial<Record<BountyStatus, LucideIcon>> = {
   PRE_APPROVED: ShieldCheck,
   COMPLETED: CircleCheck,
 };
-type PreviewRole = "contributor" | "reviewer" | "public" | "sponsor";
+type ActiveRole = "contributor" | "reviewer" | "public" | "sponsor";
 
 const statusDotColors: Record<BountyStatus, string> = {
   OPEN: "bg-[#71bb53]",
@@ -74,9 +98,8 @@ const statusPill: Record<BountyStatus, string> = {
   REJECTED: "bg-[#f8e3df] text-[#8c2f22]",
 };
 
-// Botones: jerarquía oscuro / lime / outline / peligro
 const BTN =
-  "inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md px-5 text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 sm:w-auto";
+  "inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md px-5 text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-wait disabled:opacity-60 sm:w-auto";
 const BTN_PRIMARY = `${BTN} border-0 bg-[#171a15] font-medium text-white hover:bg-[#30372c] focus-visible:outline-[#171a15]`;
 const BTN_ACCENT = `${BTN} border-0 bg-lime font-semibold text-[#171a15] hover:brightness-95 focus-visible:outline-[#171a15]`;
 const BTN_DANGER = `${BTN} border border-[#d9a69c] bg-white font-medium text-[#a24132] hover:bg-[#fdf3f1] focus-visible:outline-[#a24132]`;
@@ -85,20 +108,34 @@ const CARD = "border border-[#e6e9e3] bg-white p-4 sm:p-6";
 const INPUT =
   "w-full rounded-md border border-[#cfd5c9] bg-white px-3 text-base text-[#171a15] placeholder:text-[#9aa095] focus:border-[#171a15] focus:outline-none focus:ring-2 focus:ring-lime/40 sm:text-sm";
 
-// Conector entre pasos: vertical en móvil, horizontal desde md.
-// Cada paso dibuja el suyo hacia el siguiente; el último no lleva.
 const CONNECTOR =
   "after:absolute after:content-[''] after:left-4.5 after:top-11 after:bottom-2 after:w-px " +
   "md:after:left-12 md:after:right-2 md:after:top-4.5 md:after:bottom-auto md:after:h-px md:after:w-auto";
 
-function initialSeconds(bounty: Bounty) {
-  if (bounty.status === "PRE_APPROVED") return 90;
+async function computeDeliveryDigest(value: string) {
+  const bytes = new TextEncoder().encode(value);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  const raw = new Uint8Array(digest);
+  const hex = Array.from(raw, (byte) => byte.toString(16).padStart(2, "0")).join(
+    "",
+  );
+  return { raw, hex };
+}
+
+function initialSeconds(bounty: Bounty, chainRecord?: BountyChainRecord | null) {
   if (
     bounty.status === "EXPIRED" ||
     bounty.status === "COMPLETED" ||
     bounty.status === "REJECTED"
-  )
+  ) {
     return 0;
+  }
+  if (chainRecord?.global_deadline_ts) {
+    const targetSec = Number(chainRecord.global_deadline_ts);
+    const nowSec = Math.floor(Date.now() / 1000);
+    return Math.max(0, targetSec - nowSec);
+  }
+  if (bounty.status === "PRE_APPROVED") return 90;
   const match = bounty.deadline.match(/(?:(\d+)d)?\s*(?:(\d+)h)?/);
   const days = Number(match?.[1] ?? 0);
   const hours = Number(match?.[2] ?? 0);
@@ -130,15 +167,36 @@ function StatusBadge({ status }: { status: BountyStatus }) {
   );
 }
 
-export function BountyDetail({ bounty }: { bounty: Bounty }) {
+export function BountyDetail({
+  bounty,
+  chainRecord,
+}: {
+  bounty: Bounty;
+  chainRecord?: BountyChainRecord | null;
+}) {
+  const router = useRouter();
   const [status, setStatus] = useState<BountyStatus>(bounty.status);
-  const [role, setRole] = useState<PreviewRole>("contributor");
-  const [secondsLeft, setSecondsLeft] = useState(() => initialSeconds(bounty));
-  const [workUrl, setWorkUrl] = useState("");
-  const [evidence, setEvidence] = useState("");
-  const [deliveryHash, setDeliveryHash] = useState("");
+  const [role, setRole] = useState<ActiveRole>("contributor");
+  const [secondsLeft, setSecondsLeft] = useState(() =>
+    initialSeconds(bounty, chainRecord),
+  );
+  const [windowEndedOnChain, setWindowEndedOnChain] = useState(
+    bounty.status === "PRE_APPROVED",
+  );
+  const [workUrl, setWorkUrl] = useState(chainRecord?.delivery_payload?.url ?? "");
+  const [evidence, setEvidence] = useState(
+    chainRecord?.delivery_payload?.evidence ?? "",
+  );
+  const [deliveryHash, setDeliveryHash] = useState(
+    chainRecord?.delivery_hash ?? "",
+  );
   const [feedback, setFeedback] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
   const [hashCopied, setHashCopied] = useState(false);
+
+  const [walletPair, setWalletPair] = useState<WalletAccountPair | null>(null);
+  const [workspaceReviewers, setWorkspaceReviewers] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     const timer = window.setInterval(
@@ -148,35 +206,318 @@ export function BountyDetail({ bounty }: { bounty: Bounty }) {
     return () => window.clearInterval(timer);
   }, []);
 
+  // Sincronizar estado y reviewers reales desde Solana Devnet al cargar
+  useEffect(() => {
+    if (!chainRecord?.bounty_pda || !chainRecord?.workspace_pda) return;
+    let active = true;
+    const client = new KredoworkClient(devnetRpc);
+
+    Promise.all([
+      client.fetchBounty(address(chainRecord.bounty_pda)),
+      client.fetchWorkspace(address(chainRecord.workspace_pda)),
+    ])
+      .then(([onChainBounty, onChainWorkspace]) => {
+        if (!active) return;
+        if (onChainWorkspace) {
+          setWorkspaceReviewers(onChainWorkspace.reviewers.map(String));
+        }
+        if (onChainBounty?.windowEndsAtTs) {
+          const nowSec = Math.floor(Date.now() / 1000);
+          const remaining = Math.max(
+            0,
+            Number(onChainBounty.windowEndsAtTs) - nowSec,
+          );
+          if (onChainBounty.status === "PreApproved") {
+            setSecondsLeft(remaining);
+            setWindowEndedOnChain(remaining === 0);
+          }
+        }
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+    };
+  }, [chainRecord]);
+
+  async function ensureWallet(): Promise<WalletAccountPair> {
+    if (walletPair) return walletPair;
+    const pair = await connectBrowserWallet();
+    setWalletPair(pair);
+    const pubkey = pair.account.address;
+    if (chainRecord?.creator_pubkey === pubkey) {
+      setRole("sponsor");
+    } else if (workspaceReviewers.includes(pubkey)) {
+      setRole("reviewer");
+    }
+    return pair;
+  }
+
+  async function patchMetadata(payload: Record<string, unknown>) {
+    if (!chainRecord?.bounty_pda) return;
+    const res = await fetch(
+      `/api/bounties/${encodeURIComponent(chainRecord.bounty_pda)}`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      },
+    );
+    if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      throw new Error(
+        data.error || "On-chain transaction succeeded, but metadata sync failed.",
+      );
+    }
+  }
+
+  const submitWork = async (event: React.ChangeEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setErrorMessage("");
+    setFeedback("");
+    setBusy(true);
+    try {
+      if (!chainRecord?.bounty_pda || !chainRecord?.workspace_pda) {
+        throw new Error("Missing on-chain bounty PDA metadata.");
+      }
+      const pair = await ensureWallet();
+      const contributor = toPayerAddress(pair);
+      const client = new KredoworkClient(devnetRpc);
+
+      const onChainBounty = await client.fetchBounty(
+        address(chainRecord.bounty_pda),
+      );
+      if (!onChainBounty) {
+        throw new Error("Bounty account was not found on Solana Devnet.");
+      }
+
+      const deliveryPayload = {
+        bountyId: chainRecord.bounty_pda,
+        url: workUrl.trim(),
+        evidence: evidence.trim(),
+      };
+      const { raw: deliveryBytes, hex: deliveryHex } =
+        await computeDeliveryDigest(JSON.stringify(deliveryPayload));
+
+      const ix = await client.buildSubmitWorkIx({
+        contributor,
+        workspace: address(chainRecord.workspace_pda),
+        bountyId: onChainBounty.bountyId,
+        deliveryHash: deliveryBytes,
+      });
+
+      const sig = await signAndSendDevnetInstruction(pair, ix);
+
+      await patchMetadata({
+        delivery_hash: deliveryHex,
+        delivery_payload: deliveryPayload,
+        status: "SUBMITTED",
+      });
+
+      setDeliveryHash(deliveryHex);
+      setStatus("SUBMITTED");
+      setFeedback(`Work submitted on Devnet (${sig.slice(0, 8)}…).`);
+      router.refresh();
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : "Failed to submit work.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  async function handleReview(decision: "approve" | "reject") {
+    setErrorMessage("");
+    setFeedback("");
+    setBusy(true);
+    try {
+      if (!chainRecord?.bounty_pda || !chainRecord?.workspace_pda) {
+        throw new Error("Missing on-chain bounty PDA metadata.");
+      }
+      const pair = await ensureWallet();
+      const reviewer = toPayerAddress(pair);
+      const wsAddress = address(chainRecord.workspace_pda);
+      const bountyAddress = address(chainRecord.bounty_pda);
+      const client = new KredoworkClient(devnetRpc);
+
+      const onChainBounty = await client.fetchBounty(bountyAddress);
+      if (!onChainBounty) {
+        throw new Error("Bounty account not found on Devnet.");
+      }
+
+      if (decision === "approve") {
+        const ix = await client.buildApproveWorkIx({
+          reviewer,
+          workspace: wsAddress,
+          bountyId: onChainBounty.bountyId,
+        });
+        const sig = await signAndSendDevnetInstruction(pair, ix);
+
+        const updatedBounty = await client.fetchBounty(bountyAddress);
+        const nextStatus: BountyStatus =
+          updatedBounty?.status === "PreApproved" ? "PRE_APPROVED" : "SUBMITTED";
+
+        await patchMetadata({ status: nextStatus });
+        setStatus(nextStatus);
+
+        if (updatedBounty?.windowEndsAtTs) {
+          const remaining = Math.max(
+            0,
+            Number(updatedBounty.windowEndsAtTs) - Math.floor(Date.now() / 1000),
+          );
+          setSecondsLeft(remaining);
+          setWindowEndedOnChain(remaining === 0);
+        }
+
+        setFeedback(
+          nextStatus === "PRE_APPROVED"
+            ? `Quorum reached — bounty pre-approved (${sig.slice(0, 8)}…).`
+            : `Approval vote recorded on-chain (${sig.slice(0, 8)}…).`,
+        );
+      } else {
+        let contributorRep: ReturnType<typeof address> | null = null;
+        if (onChainBounty.claimant) {
+          const [repPda] = await deriveReputationProfilePda(
+            onChainBounty.claimant,
+          );
+          const repAccount = await client.fetchReputationProfile(repPda);
+          if (repAccount) contributorRep = repPda;
+        }
+
+        const ix = await client.buildRejectWorkIx({
+          reviewer,
+          workspace: wsAddress,
+          bountyId: onChainBounty.bountyId,
+          contributorReputation: contributorRep,
+        });
+        const sig = await signAndSendDevnetInstruction(pair, ix);
+
+        await patchMetadata({ status: "REJECTED" });
+        setStatus("REJECTED");
+        setSecondsLeft(0);
+        setFeedback(`Delivery rejected on Devnet (${sig.slice(0, 8)}…).`);
+      }
+
+      router.refresh();
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : "Review transaction failed.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleFinalizePayout() {
+    setErrorMessage("");
+    setFeedback("");
+    setBusy(true);
+    try {
+      if (!chainRecord?.bounty_pda || !chainRecord?.workspace_pda) {
+        throw new Error("Missing on-chain bounty PDA metadata.");
+      }
+      const pair = await ensureWallet();
+      const caller = toPayerAddress(pair);
+      const wsAddress = address(chainRecord.workspace_pda);
+      const bountyAddress = address(chainRecord.bounty_pda);
+      const client = new KredoworkClient(devnetRpc);
+
+      const [onChainBounty, onChainWorkspace] = await Promise.all([
+        client.fetchBounty(bountyAddress),
+        client.fetchWorkspace(wsAddress),
+      ]);
+      if (!onChainBounty || !onChainWorkspace) {
+        throw new Error("Could not load bounty or workspace from Devnet.");
+      }
+      if (!onChainBounty.claimant) {
+        throw new Error("No contributor claimant recorded on-chain.");
+      }
+
+      const [repPda] = await deriveReputationProfilePda(onChainBounty.claimant);
+      const repAccount = await client.fetchReputationProfile(repPda);
+
+      const ix = await client.buildFinalizePayoutIx({
+        caller,
+        workspace: wsAddress,
+        contributor: onChainBounty.claimant,
+        feeRecipient: onChainWorkspace.authority,
+        bountyId: onChainBounty.bountyId,
+        contributorReputation: repAccount ? repPda : null,
+      });
+
+      const sig = await signAndSendDevnetInstruction(pair, ix);
+      await patchMetadata({ status: "COMPLETED" });
+      setStatus("COMPLETED");
+      setSecondsLeft(0);
+      setFeedback(`Escrow released to contributor (${sig.slice(0, 8)}…).`);
+      router.refresh();
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : "Failed to finalize payout.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleCancelOrReclaim(mode: "cancel" | "reclaim") {
+    setErrorMessage("");
+    setFeedback("");
+    setBusy(true);
+    try {
+      if (!chainRecord?.bounty_pda || !chainRecord?.workspace_pda) {
+        throw new Error("Missing on-chain bounty PDA metadata.");
+      }
+      const pair = await ensureWallet();
+      const caller = toPayerAddress(pair);
+      const wsAddress = address(chainRecord.workspace_pda);
+      const bountyAddress = address(chainRecord.bounty_pda);
+      const client = new KredoworkClient(devnetRpc);
+
+      const onChainBounty = await client.fetchBounty(bountyAddress);
+      if (!onChainBounty) {
+        throw new Error("Bounty not found on Devnet.");
+      }
+
+      const ix =
+        mode === "cancel"
+          ? await client.buildCancelBountyIx({
+              sponsor: caller,
+              workspace: wsAddress,
+              bountyId: onChainBounty.bountyId,
+            })
+          : await client.buildReclaimExpiredIx({
+              caller,
+              sponsor: onChainBounty.sponsor,
+              workspace: wsAddress,
+              bountyId: onChainBounty.bountyId,
+            });
+
+      const sig = await signAndSendDevnetInstruction(pair, ix);
+      const nextStatus: BountyStatus =
+        mode === "cancel" ? "EXPIRED" : "EXPIRED";
+      await patchMetadata({
+        status: mode === "cancel" ? "CANCELLED" : "EXPIRED",
+      });
+      setStatus(nextStatus);
+      setSecondsLeft(0);
+      setFeedback(`Escrow refunded to sponsor (${sig.slice(0, 8)}…).`);
+      router.refresh();
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : "Refund transaction failed.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const activeStage = stages.indexOf(status);
   const usd = (Number(bounty.amount.replace(/,/g, "")) * 142.35).toLocaleString(
     "en-US",
     { maximumFractionDigits: 0 },
   );
-
-  const submitWork = async (event: React.ChangeEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const payload = JSON.stringify({
-      bountyId: bounty.id,
-      url: workUrl.trim(),
-      evidence: evidence.trim(),
-    });
-    const bytes = new TextEncoder().encode(payload);
-    const digest = await crypto.subtle.digest("SHA-256", bytes);
-    const hash = Array.from(new Uint8Array(digest), (byte) =>
-      byte.toString(16).padStart(2, "0"),
-    ).join("");
-    setDeliveryHash(hash);
-    setStatus("SUBMITTED");
-    setSecondsLeft(24 * 60 * 60);
-    setFeedback("Delivery hash created locally. No transaction was sent.");
-  };
-
-  const advance = (next: BountyStatus, message: string) => {
-    setStatus(next);
-    setSecondsLeft(next === "PRE_APPROVED" ? 90 : 0);
-    setFeedback(message);
-  };
 
   async function copySpecHash() {
     try {
@@ -207,6 +548,13 @@ export function BountyDetail({ bounty }: { bounty: Bounty }) {
     { icon: Layers, label: "Space", value: bounty.category },
   ];
 
+  const criteriaLines = chainRecord?.spec_payload?.criteria
+    ? chainRecord.spec_payload.criteria
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean)
+    : [];
+
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-360 flex-col px-4 sm:px-6 md:px-8 lg:px-[6.25%]">
       {/* Header */}
@@ -229,13 +577,18 @@ export function BountyDetail({ bounty }: { bounty: Bounty }) {
             Create a workspace
           </Link>
         </nav>
-        <Link
-          href="/profile/7xKp...mR4q"
-          className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-md border border-[#cfd5c9] bg-white px-3.5 text-xs font-medium text-[#171a15] no-underline transition-colors hover:border-[#171a15] hover:bg-[#f1f3ee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+        <button
+          type="button"
+          onClick={() => void ensureWallet().catch((e) => setErrorMessage(e instanceof Error ? e.message : "Wallet error"))}
+          className="ml-auto inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-[#cfd5c9] bg-white px-3.5 text-xs font-medium text-[#171a15] transition-colors hover:border-[#171a15] hover:bg-[#f1f3ee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
         >
           <Wallet size={16} aria-hidden="true" />
-          <span className="sr-only sm:not-sr-only">Demo profile</span>
-        </Link>
+          <span>
+            {walletPair
+              ? `${walletPair.account.address.slice(0, 4)}…${walletPair.account.address.slice(-4)}`
+              : "Connect wallet"}
+          </span>
+        </button>
       </header>
 
       <div className="mx-auto w-full max-w-260 flex-1 py-6 sm:py-10">
@@ -251,7 +604,7 @@ export function BountyDetail({ bounty }: { bounty: Bounty }) {
           <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
             <StatusBadge status={status} />
             <span className="font-mono text-xs text-[#6b7066]">
-              {bounty.id}
+              {chainRecord?.bounty_pda ?? bounty.id}
             </span>
           </div>
           <h1 className="m-0 max-w-170 text-[clamp(1.75rem,5vw,2.5rem)] font-semibold leading-[1.1] tracking-[-0.045em] text-[#171a15]">
@@ -260,9 +613,16 @@ export function BountyDetail({ bounty }: { bounty: Bounty }) {
           <p className="mb-0 mt-3 max-w-155 text-sm leading-7 text-[#5f645b] sm:text-[15px]">
             {bounty.description}
           </p>
+          {criteriaLines.length > 0 && (
+            <ul className="mb-0 mt-4 flex max-w-155 list-disc flex-col gap-1.5 pl-5 text-[13px] text-[#3d4439]">
+              {criteriaLines.map((line, idx) => (
+                <li key={idx}>{line}</li>
+              ))}
+            </ul>
+          )}
         </div>
 
-        {/* Datos clave (lista, no tarjetas) */}
+        {/* Datos clave */}
         <dl className="m-0 grid grid-cols-1 divide-y divide-line border-y border-line sm:grid-cols-2 sm:gap-x-6 sm:divide-y-0 lg:grid-cols-4 lg:gap-x-0 lg:divide-x">
           {facts.map(({ icon: Icon, label, value, hint, strong }) => (
             <div
@@ -312,7 +672,7 @@ export function BountyDetail({ bounty }: { bounty: Bounty }) {
                 aria-hidden="true"
                 className="size-1.75 rounded-full bg-lime"
               />
-              Devnet preview
+              Solana Devnet
             </span>
           </div>
 
@@ -368,9 +728,9 @@ export function BountyDetail({ bounty }: { bounty: Bounty }) {
               <Clock3 size={16} aria-hidden="true" className="text-[#3f7a2a]" />
               <span>
                 {status === "PRE_APPROVED"
-                  ? "Optimistic review window"
+                  ? "Optimistic challenge window"
                   : status === "OPEN"
-                    ? "Time to claim"
+                    ? "Time to submit"
                     : status === "CLAIMED"
                       ? "Time to submit"
                       : "Review window"}
@@ -389,7 +749,7 @@ export function BountyDetail({ bounty }: { bounty: Bounty }) {
               <StatusBadge status={status} />
               <span>
                 {status === "EXPIRED"
-                  ? "The submission deadline has passed."
+                  ? "This bounty is expired or cancelled."
                   : status === "REJECTED"
                     ? "The reviewer declined this delivery."
                     : "A resolution is in progress."}
@@ -404,7 +764,7 @@ export function BountyDetail({ bounty }: { bounty: Bounty }) {
             <section className={CARD} aria-labelledby="action-title">
               <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                  <span className="text-xs text-[#6b7066]">Next step</span>
+                  <span className="text-xs text-[#6b7066]">On-chain action</span>
                   <h2
                     id="action-title"
                     className="m-0 mt-1 text-lg font-semibold text-[#171a15]"
@@ -413,12 +773,12 @@ export function BountyDetail({ bounty }: { bounty: Bounty }) {
                   </h2>
                 </div>
                 <label className="flex flex-col gap-1.5 text-xs text-[#6b7066] sm:items-end">
-                  Preview role
+                  Acting as
                   <select
                     className="h-11 w-full rounded-md border border-[#cfd5c9] bg-white px-3 text-base text-[#171a15] focus:border-[#171a15] focus:outline-none focus:ring-2 focus:ring-lime/40 sm:w-auto sm:text-sm"
                     value={role}
                     onChange={(event) =>
-                      setRole(event.target.value as PreviewRole)
+                      setRole(event.target.value as ActiveRole)
                     }
                   >
                     <option value="contributor">Contributor</option>
@@ -428,16 +788,6 @@ export function BountyDetail({ bounty }: { bounty: Bounty }) {
                   </select>
                 </label>
               </div>
-
-              <p className="mb-5 flex items-start gap-2 border border-[#e4c5a3] bg-[#fffaf4] p-3 text-xs leading-normal text-[#59442f]">
-                <Wallet
-                  size={15}
-                  aria-hidden="true"
-                  className="mt-px shrink-0"
-                />
-                Role preview only. Connect a wallet and on-chain program to
-                authorize real actions.
-              </p>
 
               {(status === "OPEN" || status === "REJECTED") &&
                 role === "contributor" && (
@@ -450,8 +800,8 @@ export function BountyDetail({ bounty }: { bounty: Bounty }) {
                         Submit your work
                       </h3>
                       <p className="m-0 mt-1 text-[13px] leading-6 text-[#5f645b]">
-                        Share a public link and a short note about what you
-                        completed.
+                        Share a public link and a short note. Your delivery hash
+                        will be signed on Solana Devnet.
                       </p>
                     </div>
                     <label className="flex w-full flex-col gap-1.5 text-xs font-medium text-[#3d4439]">
@@ -476,12 +826,41 @@ export function BountyDetail({ bounty }: { bounty: Bounty }) {
                         placeholder="Summarize the changes and how to verify them"
                       />
                     </label>
-                    <button className={BTN_PRIMARY} type="submit">
-                      <Send size={16} aria-hidden="true" />
-                      Submit work directly
+                    <button className={BTN_PRIMARY} type="submit" disabled={busy}>
+                      {busy ? (
+                        <LoaderCircle size={16} className="animate-spin" />
+                      ) : (
+                        <Send size={16} aria-hidden="true" />
+                      )}
+                      {busy ? "Signing on Devnet..." : "Sign & submit work"}
                     </button>
                   </form>
                 )}
+
+              {status === "OPEN" && role === "sponsor" && (
+                <div className="flex flex-col items-stretch gap-3 sm:items-start">
+                  <h3 className="m-0 text-sm font-semibold text-[#171a15]">
+                    Cancel open bounty
+                  </h3>
+                  <p className="m-0 text-[13px] leading-6 text-[#5f645b]">
+                    Since no work has been submitted yet, you can cancel this
+                    bounty and recover the escrowed SOL.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    className={BTN_DANGER}
+                    onClick={() => void handleCancelOrReclaim("cancel")}
+                  >
+                    {busy ? (
+                      <LoaderCircle size={16} className="animate-spin" />
+                    ) : (
+                      <Undo2 size={16} aria-hidden="true" />
+                    )}
+                    Cancel bounty & reclaim SOL
+                  </button>
+                </div>
+              )}
 
               {status === "SUBMITTED" && role === "reviewer" && (
                 <div className="flex flex-col items-stretch gap-3 sm:items-start">
@@ -489,9 +868,24 @@ export function BountyDetail({ bounty }: { bounty: Bounty }) {
                     Review the delivery
                   </h3>
                   <p className="m-0 text-[13px] leading-6 text-[#5f645b]">
-                    Check the submitted evidence before deciding. Approval opens
-                    the optimistic review window.
+                    Verify the submitted work before signing. Reaching quorum
+                    opens the optimistic review window.
                   </p>
+                  {workUrl && (
+                    <a
+                      href={workUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2f5d1c] underline"
+                    >
+                      Open submitted work URL <ExternalLink size={13} />
+                    </a>
+                  )}
+                  {evidence && (
+                    <p className="m-0 w-full border border-line bg-soft p-3 text-xs text-[#3d4439]">
+                      {evidence}
+                    </p>
+                  )}
                   {deliveryHash && (
                     <div className="flex w-full flex-col gap-1 border border-line bg-soft p-3">
                       <span className="text-xs text-[#6b7066]">
@@ -505,26 +899,22 @@ export function BountyDetail({ bounty }: { bounty: Bounty }) {
                   <div className="flex w-full flex-col gap-3 sm:flex-row">
                     <button
                       type="button"
+                      disabled={busy}
                       className={BTN_PRIMARY}
-                      onClick={() =>
-                        advance(
-                          "PRE_APPROVED",
-                          "Pre-approval recorded in this preview. No transaction was sent.",
-                        )
-                      }
+                      onClick={() => void handleReview("approve")}
                     >
-                      <Check size={16} aria-hidden="true" />
+                      {busy ? (
+                        <LoaderCircle size={16} className="animate-spin" />
+                      ) : (
+                        <Check size={16} aria-hidden="true" />
+                      )}
                       Approve delivery
                     </button>
                     <button
                       type="button"
+                      disabled={busy}
                       className={BTN_DANGER}
-                      onClick={() =>
-                        advance(
-                          "REJECTED",
-                          "Rejection recorded in this preview. No transaction was sent.",
-                        )
-                      }
+                      onClick={() => void handleReview("reject")}
                     >
                       <CircleX size={16} aria-hidden="true" />
                       Reject delivery
@@ -533,49 +923,46 @@ export function BountyDetail({ bounty }: { bounty: Bounty }) {
                 </div>
               )}
 
-              {status === "PRE_APPROVED" && secondsLeft === 0 && (
-                <div className="flex flex-col items-stretch gap-3 sm:items-start">
-                  <h3 className="m-0 text-sm font-semibold text-[#171a15]">
-                    Review window complete
-                  </h3>
-                  <p className="m-0 text-[13px] leading-6 text-[#5f645b]">
-                    Anyone can finalize the bounty and release payment after the
-                    optimistic window ends.
-                  </p>
-                  <button
-                    type="button"
-                    className={BTN_ACCENT}
-                    onClick={() =>
-                      advance(
-                        "COMPLETED",
-                        "Finalization recorded in this preview. No transaction was sent.",
-                      )
-                    }
-                  >
-                    <HandCoins size={16} aria-hidden="true" />
-                    Finalize and release payment
-                  </button>
-                </div>
-              )}
+              {status === "PRE_APPROVED" &&
+                (secondsLeft === 0 || windowEndedOnChain) && (
+                  <div className="flex flex-col items-stretch gap-3 sm:items-start">
+                    <h3 className="m-0 text-sm font-semibold text-[#171a15]">
+                      Review window complete
+                    </h3>
+                    <p className="m-0 text-[13px] leading-6 text-[#5f645b]">
+                      Anyone can finalize the bounty on Devnet and release the
+                      escrowed reward to the contributor.
+                    </p>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className={BTN_ACCENT}
+                      onClick={() => void handleFinalizePayout()}
+                    >
+                      {busy ? (
+                        <LoaderCircle size={16} className="animate-spin" />
+                      ) : (
+                        <HandCoins size={16} aria-hidden="true" />
+                      )}
+                      Finalize and release payment
+                    </button>
+                  </div>
+                )}
 
               {status === "EXPIRED" && role === "sponsor" && (
                 <div className="flex flex-col items-stretch gap-3 sm:items-start">
                   <h3 className="m-0 text-sm font-semibold text-[#171a15]">
-                    No work was submitted
+                    Reclaim expired escrow
                   </h3>
                   <p className="m-0 text-[13px] leading-6 text-[#5f645b]">
-                    As the sponsor, you can reclaim funds after the bounty
-                    deadline expires.
+                    Reclaim the locked funds after the bounty deadline has
+                    passed.
                   </p>
                   <button
                     type="button"
+                    disabled={busy}
                     className={BTN_PRIMARY}
-                    onClick={() =>
-                      advance(
-                        "COMPLETED",
-                        "Expired funds reclaimed in this preview. No transaction was sent.",
-                      )
-                    }
+                    onClick={() => void handleCancelOrReclaim("reclaim")}
                   >
                     <Undo2 size={16} aria-hidden="true" />
                     Reclaim expired funds
@@ -596,7 +983,7 @@ export function BountyDetail({ bounty }: { bounty: Bounty }) {
                       Bounty completed
                     </h3>
                     <p className="m-0 mt-0.5 text-xs text-[#3f6f2a]">
-                      The preview shows the bounty as settled.
+                      Escrow has been settled on Solana Devnet.
                     </p>
                   </div>
                 </div>
@@ -605,8 +992,10 @@ export function BountyDetail({ bounty }: { bounty: Bounty }) {
               {!(
                 ((status === "OPEN" || status === "REJECTED") &&
                   role === "contributor") ||
+                (status === "OPEN" && role === "sponsor") ||
                 (status === "SUBMITTED" && role === "reviewer") ||
-                (status === "PRE_APPROVED" && secondsLeft === 0) ||
+                (status === "PRE_APPROVED" &&
+                  (secondsLeft === 0 || windowEndedOnChain)) ||
                 (status === "EXPIRED" && role === "sponsor") ||
                 status === "COMPLETED"
               ) && (
@@ -620,7 +1009,8 @@ export function BountyDetail({ bounty }: { bounty: Bounty }) {
                     No action is available for this role and status.
                   </p>
                   <span>
-                    Choose another preview role to inspect its permissions.
+                    Switch roles above or wait for the current stage window to
+                    complete.
                   </span>
                 </div>
               )}
@@ -633,9 +1023,18 @@ export function BountyDetail({ bounty }: { bounty: Bounty }) {
                   {feedback}
                 </p>
               )}
+
+              {errorMessage && (
+                <p
+                  role="alert"
+                  className="mb-0 mt-4 border border-[#e3b9b2] bg-[#fbece9] p-3 text-xs leading-normal text-[#a24132]"
+                >
+                  {errorMessage}
+                </p>
+              )}
             </section>
 
-            {/* Disputas */}
+            {/* Disputas (pendiente de conectar en el siguiente paso) */}
             {((status === "PRE_APPROVED" && secondsLeft > 0) ||
               status === "REJECTED") && (
               <section
@@ -670,27 +1069,9 @@ export function BountyDetail({ bounty }: { bounty: Bounty }) {
                   >
                     Open a dispute
                     <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-medium">
-                      Coming soon
+                      Next step
                     </span>
                   </button>
-                </div>
-                <div className="grid grid-cols-2 gap-3 border-t border-line pt-4 text-xs">
-                  <div>
-                    <span className="block text-[#6b7066]">
-                      Arbitration bond
-                    </span>
-                    <strong>—</strong>
-                  </div>
-                  <div>
-                    <span className="block text-[#6b7066]">
-                      Arbitrator votes
-                    </span>
-                    <strong>—</strong>
-                  </div>
-                  <small className="col-span-full text-xs text-[#6b7066]">
-                    Dispute tools will appear here when arbitration is
-                    available.
-                  </small>
                 </div>
               </section>
             )}
@@ -734,13 +1115,15 @@ export function BountyDetail({ bounty }: { bounty: Bounty }) {
                 </dd>
               </div>
             </dl>
-            <Link
-              href="/profile/7xKp...mR4q"
-              className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-[#2f5d1c] underline-offset-4 hover:underline"
-            >
-              View demo reputation
-              <ExternalLink size={13} aria-hidden="true" />
-            </Link>
+            {chainRecord?.creator_pubkey && (
+              <Link
+                href={`/profile/${encodeURIComponent(chainRecord.creator_pubkey)}`}
+                className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-[#2f5d1c] underline-offset-4 hover:underline"
+              >
+                View sponsor reputation
+                <ExternalLink size={13} aria-hidden="true" />
+              </Link>
+            )}
           </aside>
         </div>
       </div>
