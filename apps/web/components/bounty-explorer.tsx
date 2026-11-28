@@ -449,14 +449,6 @@ export default function BountyExplorer({ bounties }: { bounties: Bounty[] }) {
               to: totalByStatus(active),
             })}
           </span>
-          <button
-            type="button"
-            onClick={() => setActive("OPEN")}
-            className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-[#cfd5c9] bg-white px-4 text-xs font-medium text-[#171a15] transition-colors hover:border-[#171a15] hover:bg-[#f1f3ee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime sm:justify-start"
-          >
-            {t("bounties.viewAllTasks")}
-            <ArrowRight size={14} aria-hidden="true" />
-          </button>
         </div>
       </section>
 

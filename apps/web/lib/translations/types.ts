@@ -76,7 +76,6 @@ export type Translations = {
     emptyButton: string;
     showing: string;
     tasks: string;
-    viewAllTasks: string;
     proofOpen: string;
     proofTasks: string;
     proofNoMasterKey: string;

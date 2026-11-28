@@ -80,7 +80,6 @@ export const en = {
     emptyButton: "View open tasks",
     showing: "Showing {{from}} of {{to}} tasks",
     tasks: "tasks",
-    viewAllTasks: "Show all tasks",
     proofOpen: "Transparent rules",
     proofTasks: "verified deliveries",
     proofNoMasterKey: "No middlemen",

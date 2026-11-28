@@ -83,7 +83,6 @@ export const es = {
     emptyButton: "Ver tareas abiertas",
     showing: "Mostrando {{from}} de {{to}} tareas",
     tasks: "tareas",
-    viewAllTasks: "Ver todas las tareas",
     proofOpen: "Reglas transparentes",
     proofTasks: "entregas verificadas",
     proofNoMasterKey: "Sin intermediarios",
