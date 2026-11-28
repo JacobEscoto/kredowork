@@ -6,6 +6,29 @@ import {
 } from "@solana/kit";
 import { config } from "./config.js";
 import { processTransaction } from "./sync.js";
+import http from "node:http";
+
+const port = Number(process.env.PORT ?? 8080);
+
+http
+  .createServer((req, res) => {
+    if (req.url === "/health" || req.url === "/") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          ok: true,
+          service: "kredowork-indexer",
+          timestamp: new Date().toISOString(),
+        }),
+      );
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  })
+  .listen(port, "0.0.0.0", () => {
+    console.log(`[indexer] Healthcheck listening on :${port}`);
+  });
 
 async function backfillRecentTransactions(
   rpc: Rpc<SolanaRpcApi>,
