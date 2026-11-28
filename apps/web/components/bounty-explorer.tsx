@@ -14,16 +14,15 @@ import {
   Inbox,
   KeyRound,
   Lock,
-  Menu,
   Plus,
   Search,
   SearchX,
   ShieldCheck,
   X,
 } from "lucide-react";
-import AuthNav from "@/components/auth-nav";
+import SiteHeader from "@/components/site-header";
 import Brand from "@/components/brand";
-import { LanguageDropdown } from "@/components/language-dropdown";
+import { PAGE_MAIN, BTN_PRIMARY, BTN_OUTLINE } from "@/lib/ui";
 import { useTranslation } from "@/components/language-provider";
 import type { MarketplaceBounty, MarketplaceStatus } from "@/lib/marketplace";
 
@@ -76,7 +75,6 @@ export default function BountyExplorer({ bounties }: { bounties: Bounty[] }) {
   const [active, setActive] = useState<Status>("OPEN");
   const [query, setQuery] = useState("");
   const [copied, setCopied] = useState<string | null>(null);
-  const [mobileNav, setMobileNav] = useState(false);
 
   const filtered = useMemo(
     () =>
@@ -105,87 +103,9 @@ export default function BountyExplorer({ bounties }: { bounties: Bounty[] }) {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-360 flex-col px-4 sm:px-6 md:px-8 lg:px-[6.25%]">
+    <main className={PAGE_MAIN}>
       {/* Header */}
-      <header className="relative flex h-16 items-center gap-6 border-b border-line lg:h-19.5 lg:gap-14">
-        <Brand />
-        <nav
-          className="hidden h-full items-center gap-6 md:flex lg:gap-8"
-          aria-label={t("common.navAria")}
-        >
-          <Link
-            href="/bounties"
-            className="relative flex h-full items-center text-sm font-semibold text-[#161812] no-underline after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-lime after:content-['']"
-          >
-            {t("nav.bounties")}
-          </Link>
-          <Link
-            href="/about"
-            className="flex h-full items-center text-sm text-[#5f645b] no-underline transition-colors hover:text-[#161812]"
-          >
-            {t("nav.about")}
-          </Link>
-        </nav>
-
-        <div className="ml-auto flex items-center gap-2 sm:gap-4 lg:gap-5.5">
-          <span className="hidden items-center gap-2 text-xs text-[#555a52] md:flex">
-            <span
-              aria-hidden="true"
-              className="size-1.75 rounded-full bg-lime shadow-[0_0_0_3px_#77cc5a22]"
-            />
-            {t("common.solanaDevnet")}
-          </span>
-          <AuthNav />
-          <LanguageDropdown />
-          <button
-            type="button"
-            onClick={() => setMobileNav((open) => !open)}
-            aria-expanded={mobileNav}
-            aria-label={
-              mobileNav ? t("common.closeMenu") : t("common.openMenu")
-            }
-            className="grid size-11 cursor-pointer place-items-center rounded-md border-0 bg-transparent text-[#171a15] hover:bg-[#f1f3ee] focus-visible:outline-2 focus-visible:outline-lime md:hidden"
-          >
-            {mobileNav ? <X size={20} /> : <Menu size={20} />}
-          </button>
-        </div>
-
-        {mobileNav && (
-          <nav
-            className="absolute inset-x-0 top-full z-20 flex flex-col border-b border-line bg-white px-1 py-2 shadow-[0_16px_30px_#11130f10] md:hidden"
-            aria-label={t("common.navAria")}
-          >
-            <Link
-              href="/bounties"
-              onClick={() => setMobileNav(false)}
-              className="flex min-h-12 items-center border-l-2 border-lime px-3 text-sm font-semibold text-[#161812] no-underline"
-            >
-              {t("nav.bounties")}
-            </Link>
-            <Link
-              href="/bounties/new"
-              onClick={() => setMobileNav(false)}
-              className="flex min-h-12 items-center border-l-2 border-transparent px-3 text-sm text-[#5f645b] no-underline hover:bg-[#f7f8f5]"
-            >
-              New Bounty
-            </Link>
-            <Link
-              href="/workspaces/new"
-              onClick={() => setMobileNav(false)}
-              className="flex min-h-12 items-center border-l-2 border-transparent px-3 text-sm text-[#5f645b] no-underline hover:bg-[#f7f8f5]"
-            >
-              New Workspace
-            </Link>
-            <Link
-              href="/about"
-              onClick={() => setMobileNav(false)}
-              className="flex min-h-12 items-center border-l-2 border-transparent px-3 text-sm text-[#5f645b] no-underline hover:bg-[#f7f8f5]"
-            >
-              {t("nav.about")}
-            </Link>
-          </nav>
-        )}
-      </header>
+      <SiteHeader />
 
       {/* Hero */}
       <section
@@ -198,19 +118,8 @@ export default function BountyExplorer({ bounties }: { bounties: Bounty[] }) {
             <br />
             {t("home.deserves")}{" "}
             <span className="text-[#4f9a36]">{t("home.rewards")}</span>
-            <span className="text-lime">.</span>
           </h1>
-          <p className="mb-6 mt-4 max-w-117.5 text-sm leading-7 text-[#5f645b] sm:text-[15px]">
-            {t("bounties.title")}
-          </p>
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              href="/bounties/new"
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-lime px-5 text-sm font-semibold text-[#171a15] no-underline transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171a15] sm:w-auto"
-            >
-              <Plus size={16} aria-hidden="true" />
-              New Bounty
-            </Link>
+          <div className="mt-10 flex flex-wrap items-center gap-3">
             <a
               href="#bounties"
               className="inline-flex min-h-11 w-full items-center justify-center gap-2 px-3 text-sm font-medium text-[#41463d] no-underline transition-colors hover:text-[#171a15] sm:w-auto"
@@ -252,31 +161,17 @@ export default function BountyExplorer({ bounties }: { bounties: Bounty[] }) {
           <div>
             <h2 className="m-0 text-[clamp(1.6rem,4vw,1.8rem)] font-semibold tracking-[-0.04em] text-[#171a15]">
               {t("bounties.title")}
-              <span className="text-lime">.</span>
             </h2>
-            <div className="mt-1 flex items-center gap-2 text-xs text-[#6b7066]">
-              <span
-                aria-hidden="true"
-                className="size-1.5 rounded-full bg-lime shadow-[0_0_0_3px_#77cc5a22]"
-              />
-              {t("bounties.updated")}
-            </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <Link
-              href="/workspaces/new"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-[#cfd5c9] bg-white px-3.5 text-xs font-medium text-[#171a15] no-underline transition-colors hover:border-[#171a15] hover:bg-[#f1f3ee]"
-            >
-              <FolderPlus size={14} aria-hidden="true" />
-              New Workspace
+          <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row">
+            <Link href="/workspaces/new" className={BTN_OUTLINE}>
+              <FolderPlus size={16} aria-hidden="true" />
+              {t("nav.newWorkspace")}
             </Link>
-            <Link
-              href="/bounties/new"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-[#171a15] px-4 text-xs font-semibold text-white no-underline transition-colors hover:bg-[#30372c]"
-            >
-              <Plus size={14} aria-hidden="true" />
-              New Bounty
+            <Link href="/bounties/new" className={BTN_PRIMARY}>
+              <Plus size={16} aria-hidden="true" />
+              {t("nav.newBounty")}
             </Link>
           </div>
         </div>
@@ -527,12 +422,9 @@ export default function BountyExplorer({ bounties }: { bounties: Bounty[] }) {
               </p>
               {!query && (
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
-                  <Link
-                    href="/bounties/new"
-                    className="inline-flex min-h-11 items-center gap-2 rounded-md bg-lime px-4 text-xs font-semibold text-[#171a15] no-underline transition hover:brightness-95"
-                  >
+                  <Link href="/bounties/new" className={BTN_PRIMARY}>
                     <Plus size={14} aria-hidden="true" />
-                    New Bounty
+                    {t("nav.newBounty")}
                   </Link>
                   {active !== "OPEN" && (
                     <button
@@ -573,7 +465,7 @@ export default function BountyExplorer({ bounties }: { bounties: Bounty[] }) {
         id="how-it-works"
         className="flex flex-col items-start gap-3 border-t border-line py-5 text-xs text-[#6b7066] md:flex-row md:items-center md:gap-5"
       >
-        <Brand compact variant="footer" href="#top" />
+        <Brand compact variant="footer" />
         <span>{t("common.openCoordination")}</span>
         <span className="md:ml-auto">{t("bounties.footerBuilt")}</span>
       </footer>

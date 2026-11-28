@@ -3,7 +3,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import Brand from "@/components/brand";
+import SiteHeader from "@/components/site-header";
+import { PAGE_MAIN, INPUT, BTN_PRIMARY, BTN_OUTLINE } from "@/lib/ui";
 import {
   ArrowLeft,
   ArrowRight,
@@ -42,14 +43,6 @@ async function computeSpecDigest(value: string) {
   ).join("");
   return { raw, hex };
 }
-
-const INPUT =
-  "w-full rounded-md border border-[#cfd5c9] bg-white px-3 text-base text-[#171a15] placeholder:text-[#9aa095] focus:border-[#171a15] focus:outline-none focus:ring-2 focus:ring-lime/40 sm:text-sm";
-
-const BTN =
-  "inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md px-5 text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-wait disabled:opacity-60 sm:w-auto";
-const BTN_PRIMARY = `${BTN} border-0 bg-[#171a15] font-medium text-white hover:bg-[#30372c] focus-visible:outline-[#171a15]`;
-const BTN_OUTLINE = `${BTN} border border-[#cfd5c9] bg-white font-medium text-[#171a15] hover:border-[#171a15] hover:bg-[#f1f3ee] focus-visible:outline-lime`;
 
 function Field({
   label,
@@ -276,18 +269,9 @@ export function NewBountyForm({
     : "2.50%";
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-360 flex-col px-4 sm:px-6 md:px-8 lg:px-[6.25%]">
+    <main className={PAGE_MAIN}>
       {/* Header */}
-      <header className="flex h-16 items-center justify-between border-b border-line lg:h-19.5">
-        <Brand />
-        <Link
-          href="/bounties"
-          className="inline-flex min-h-11 items-center gap-2 rounded px-1 text-xs text-[#5f645b] no-underline transition-colors hover:text-[#171a15] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171a15]"
-        >
-          <ArrowLeft size={16} aria-hidden="true" />
-          <span className="sr-only sm:not-sr-only">Back to bounties</span>
-        </Link>
-      </header>
+      <SiteHeader />
 
       <div className="grid flex-1 grid-cols-1 items-start gap-10 py-8 sm:py-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(280px,0.8fr)] lg:gap-14 lg:py-12">
         <section
@@ -413,11 +397,7 @@ export function NewBountyForm({
                   <span className="font-medium">
                     Specification SHA-256 hash
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-[#3f6f2a] sm:ml-auto">
-                    <i
-                      aria-hidden="true"
-                      className="size-1.5 rounded-full bg-lime"
-                    />
+                  <span className="text-[#3f6f2a] sm:ml-auto">
                     Calculated on this device
                   </span>
                 </div>
@@ -611,7 +591,7 @@ export function NewBountyForm({
           </ul>
           <Link
             href="/workspaces/new"
-            className="inline-flex min-h-11 items-center justify-center gap-2 self-stretch rounded-md border border-[#cfd5c9] bg-white px-4 text-xs font-medium text-[#171a15] no-underline transition-colors hover:border-[#171a15] hover:bg-[#f1f3ee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime sm:self-start"
+            className={`${BTN_OUTLINE} self-stretch sm:self-start`}
           >
             Create a workspace
             <ArrowRight size={14} aria-hidden="true" />
