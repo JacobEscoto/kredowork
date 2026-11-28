@@ -27,6 +27,8 @@ export const en = {
     register: "Get started",
     accountAccess: "Sign in / Register",
     home: "Home",
+    newBounty: "New task",
+    newWorkspace: "New workspace",
   },
   home: {
     workOpen: "Great work",

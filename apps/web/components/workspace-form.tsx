@@ -1,17 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import Brand from "@/components/brand";
 import {
   ArrowLeft,
   ArrowRight,
+  Clock3,
+  FileText,
   LoaderCircle,
   Plus,
   Trash2,
+  Users,
   Wallet,
+  type LucideIcon,
 } from "lucide-react";
+import SiteHeader from "@/components/site-header";
+import { PAGE_MAIN, INPUT, BTN_PRIMARY, BTN_OUTLINE } from "../lib/ui";
 import { address, isAddress } from "@solana/kit";
 import { useTranslation } from "@/components/language-provider";
 import { KredoworkClient } from "@/lib/anchor/client";
@@ -22,6 +27,75 @@ import {
   toPayerAddress,
   type WalletAccountPair,
 } from "@/lib/solana/wallet-tx";
+
+function SectionTitle({
+  icon: Icon,
+  children,
+}: {
+  icon: LucideIcon;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex items-center gap-3 border-t border-line pt-5">
+      <span
+        aria-hidden="true"
+        className="grid size-8 place-items-center rounded-md bg-[#eaf3e4] text-[#3f7a2a]"
+      >
+        <Icon size={16} />
+      </span>
+      <h2 className="m-0 text-base font-semibold text-[#171a15]">{children}</h2>
+    </div>
+  );
+}
+
+function Field({
+  label,
+  required,
+  children,
+}: {
+  label: string;
+  required?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <label className="flex flex-col gap-1.5 text-xs font-medium text-[#3d4439]">
+      <span className="flex items-center justify-between gap-3">
+        {label}
+        {required && (
+          <b className="text-xs font-normal text-[#6b7066]">Required</b>
+        )}
+      </span>
+      {children}
+    </label>
+  );
+}
+
+function HoursField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <Field label={label}>
+      <div className="flex h-11 items-center gap-2 rounded-md border border-[#cfd5c9] bg-white px-3 focus-within:border-[#171a15] focus-within:ring-2 focus-within:ring-lime/40">
+        <input
+          className="h-full min-w-0 flex-1 border-0 bg-transparent text-base outline-none sm:text-sm"
+          type="number"
+          min="1"
+          max="8760"
+          required
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+        <span className="text-xs text-[#6b7066]">hours</span>
+      </div>
+    </Field>
+  );
+}
 
 export function WorkspaceForm() {
   const router = useRouter();
@@ -123,31 +197,18 @@ export function WorkspaceForm() {
   }
 
   return (
-    <main className="min-h-screen max-w-360 mx-auto px-[6.25%] flex flex-col max-[1050px]:px-[4%] max-[760px]:px-[22px] max-[460px]:px-[17px]">
-      <header className="h-[78px] flex items-center justify-between border-b border-line max-[760px]:h-[66px]">
-        <Brand />
-        <Link
-          className="inline-flex items-center gap-2 text-[#71766e] no-underline text-[11px] hover:text-[#171a15]"
-          href="/bounties"
-        >
-          <ArrowLeft size={15} /> Back to bounties
-        </Link>
-      </header>
-      <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(280px,0.8fr)] gap-14 py-12 flex-1 items-start max-[900px]:grid-cols-1 max-[900px]:gap-10">
-        <section className="max-w-[620px]" aria-labelledby="workspace-title">
-          <div className="flex items-center gap-3 text-[11px] text-[#697063] mb-5">
-            <span className="font-semibold text-[#171a15]">01</span>
-            <span className="w-6 h-px bg-lime" />
-            <span>WORKSPACE SETTINGS</span>
-          </div>
+    <main className={PAGE_MAIN}>
+      <SiteHeader />
+      <div className="grid flex-1 grid-cols-1 items-start gap-10 py-8 sm:py-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(280px,0.8fr)] lg:gap-14 lg:py-12">
+        <section className="w-full max-w-155" aria-labelledby="workspace-title">
           <h1
             id="workspace-title"
-            className="m-0 text-[clamp(40px,5vw,60px)] leading-none tracking-[-3px] font-semibold text-[#171a15] [&_span]:text-lime"
+            className="m-0 text-[clamp(2.5rem,7vw,3.75rem)] font-semibold leading-none tracking-[-0.055em] text-[#171a15]"
           >
             Create a<br />
-            workspace<span>.</span>
+            workspace<span className="text-lime">.</span>
           </h1>
-          <p className="mt-4 mb-8 text-sm text-[#646a60] leading-relaxed max-w-[460px]">
+          <p className="mb-8 mt-4 max-w-115 text-sm leading-7 text-[#5f645b] sm:text-[15px]">
             Choose who can review contributions and set the time allowed for
             each stage.
           </p>
@@ -180,64 +241,43 @@ export function WorkspaceForm() {
                 setReviewed(true);
               }}
             >
-              <div className="flex items-center gap-2.5 pt-2 border-t border-line">
-                <span className="text-[11px] font-semibold text-[#528d3a]">
-                  01
-                </span>
-                <h2 className="m-0 text-sm font-semibold text-[#171a15]">
-                  Workspace details
-                </h2>
-              </div>
-              <label className="flex flex-col gap-1.5 text-xs text-[#3d4439]">
-                <span className="flex items-center justify-between">
-                  Workspace name{" "}
-                  <b className="font-normal text-[10px] text-[#8a8e85]">
-                    Required
-                  </b>
-                </span>
+              <SectionTitle icon={FileText}>Workspace details</SectionTitle>
+
+              <Field label="Workspace name" required>
                 <input
-                  className="w-full px-3 py-2.5 border border-line bg-white text-foreground text-xs focus:outline-2 focus:outline-lime focus:outline-offset-1"
+                  className={`${INPUT} h-11`}
                   required
                   maxLength={60}
                   value={workspaceName}
-                  onChange={(event) => setWorkspaceName(event.target.value)}
+                  onChange={(e) => setWorkspaceName(e.target.value)}
                   placeholder="e.g. Solana Core Infrastructure"
                 />
-              </label>
-              <label className="flex flex-col gap-1.5 text-xs text-[#3d4439]">
-                <span className="flex items-center justify-between">
-                  Description{" "}
-                  <b className="font-normal text-[10px] text-[#8a8e85]">
-                    Optional
-                  </b>
-                </span>
+              </Field>
+
+              <Field label="Description">
                 <textarea
-                  className="w-full px-3 py-2.5 border border-line bg-white text-foreground text-xs focus:outline-2 focus:outline-lime focus:outline-offset-1"
+                  className={`${INPUT} resize-y py-2.5`}
                   maxLength={280}
                   rows={3}
                   value={description}
-                  onChange={(event) => setDescription(event.target.value)}
+                  onChange={(e) => setDescription(e.target.value)}
                   placeholder="What kind of work belongs here?"
                 />
-              </label>
-              <div className="flex items-center gap-2.5 pt-4 border-t border-line">
-                <span className="text-[11px] font-semibold text-[#528d3a]">
-                  02
-                </span>
-                <h2 className="m-0 text-sm font-semibold text-[#171a15]">
-                  Authorized reviewers
-                </h2>
-              </div>
-              <p className="m-0 text-xs text-muted">
-                Add Solana addresses that can approve submissions (1–8, unique).
+              </Field>
+
+              <SectionTitle icon={Users}>Authorized reviewers</SectionTitle>
+              <p className="m-0 text-xs leading-6 text-[#6b7066]">
+                Add Solana addresses that can approve submissions (1 to 8,
+                unique).
               </p>
               <p
-                className="m-0 p-3 border border-[#e4c5a3] bg-[#fffaf4] text-[#59442f] text-xs"
+                className="m-0 border border-[#e4c5a3] bg-[#fffaf4] p-3 text-xs leading-6 text-[#59442f]"
                 role="note"
               >
                 {t("workspace.authorityReviewerInfo")}{" "}
                 {t("workspace.independentReviewers")}
               </p>
+
               <div className="flex flex-col gap-2.5">
                 {reviewers.map((reviewer, index) => (
                   <div className="flex items-center gap-2" key={index}>
@@ -245,109 +285,72 @@ export function WorkspaceForm() {
                       Reviewer address {index + 1}
                     </label>
                     <input
-                      className="flex-1 px-3 py-2.5 border border-line bg-white text-foreground text-xs font-mono focus:outline-2 focus:outline-lime focus:outline-offset-1"
+                      className={`${INPUT} h-11 min-w-0 flex-1 font-mono`}
                       id={`reviewer-${index}`}
                       required={index === 0}
                       pattern="[1-9A-HJ-NP-Za-km-z]{32,44}"
                       title="Enter a valid public Solana address"
                       value={reviewer}
-                      onChange={(event) =>
-                        updateReviewer(index, event.target.value)
-                      }
+                      onChange={(e) => updateReviewer(index, e.target.value)}
                       placeholder="Public Solana address"
                       spellCheck={false}
                     />
                     {reviewers.length > 1 && (
                       <button
                         type="button"
-                        className="grid place-items-center w-9 h-9 rounded-md border border-line bg-white text-muted cursor-pointer hover:text-[#a24132] hover:border-[#e3b9b2]"
+                        className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-md border border-[#cfd5c9] bg-white text-[#6b7066] hover:border-[#e3b9b2] hover:text-[#a24132]"
                         aria-label={`Remove reviewer ${index + 1}`}
                         onClick={() => removeReviewer(index)}
                       >
-                        <Trash2 size={15} />
+                        <Trash2 size={16} />
                       </button>
                     )}
                   </div>
                 ))}
               </div>
-              <div className="flex flex-wrap items-center gap-3">
+
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <button
                   type="button"
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-line bg-white text-[#3d4439] text-xs cursor-pointer hover:bg-soft disabled:opacity-50"
+                  className={BTN_OUTLINE}
                   onClick={addReviewer}
                   disabled={reviewers.length >= 8}
                 >
-                  <Plus size={14} /> Add reviewer
+                  <Plus size={16} /> Add reviewer
                 </button>
-                <label className="flex items-center gap-2 text-xs text-[#3d4439] ml-auto">
-                  <span>Approval quorum</span>
+                <label className="flex items-center justify-between gap-3 text-xs font-medium text-[#3d4439] sm:justify-end">
+                  Approval quorum
                   <input
-                    className="w-16 px-2 py-1.5 border border-line bg-white text-xs text-center"
+                    className={`${INPUT} h-11 w-20 text-center`}
                     type="number"
                     min="1"
                     max={Math.max(1, activeReviewers.length)}
                     value={quorum}
-                    onChange={(event) => setQuorum(event.target.value)}
+                    onChange={(e) => setQuorum(e.target.value)}
                   />
                 </label>
               </div>
-              <div className="flex items-center gap-2.5 pt-4 border-t border-line">
-                <span className="text-[11px] font-semibold text-[#528d3a]">
-                  03
-                </span>
-                <h2 className="m-0 text-sm font-semibold text-[#171a15]">
-                  Default time windows
-                </h2>
-              </div>
-              <p className="m-0 text-xs text-muted">
+
+              <SectionTitle icon={Clock3}>Default time windows</SectionTitle>
+              <p className="m-0 text-xs text-[#6b7066]">
                 These values can be adjusted for each bounty.
               </p>
-              <div className="grid grid-cols-3 gap-3 max-[560px]:grid-cols-1">
-                <label className="flex flex-col gap-1.5 text-xs text-[#3d4439]">
-                  <span>Claim</span>
-                  <div className="flex items-center border border-line bg-white px-3 py-2 gap-2">
-                    <input
-                      className="w-full border-0 outline-0 text-xs bg-transparent"
-                      type="number"
-                      min="1"
-                      max="8760"
-                      required
-                      value={claimWindow}
-                      onChange={(event) => setClaimWindow(event.target.value)}
-                    />
-                    <span className="text-[11px] text-muted">hours</span>
-                  </div>
-                </label>
-                <label className="flex flex-col gap-1.5 text-xs text-[#3d4439]">
-                  <span>Work</span>
-                  <div className="flex items-center border border-line bg-white px-3 py-2 gap-2">
-                    <input
-                      className="w-full border-0 outline-0 text-xs bg-transparent"
-                      type="number"
-                      min="1"
-                      max="8760"
-                      required
-                      value={workWindow}
-                      onChange={(event) => setWorkWindow(event.target.value)}
-                    />
-                    <span className="text-[11px] text-muted">hours</span>
-                  </div>
-                </label>
-                <label className="flex flex-col gap-1.5 text-xs text-[#3d4439]">
-                  <span>Review</span>
-                  <div className="flex items-center border border-line bg-white px-3 py-2 gap-2">
-                    <input
-                      className="w-full border-0 outline-0 text-xs bg-transparent"
-                      type="number"
-                      min="1"
-                      max="8760"
-                      required
-                      value={reviewWindow}
-                      onChange={(event) => setReviewWindow(event.target.value)}
-                    />
-                    <span className="text-[11px] text-muted">hours</span>
-                  </div>
-                </label>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <HoursField
+                  label="Claim"
+                  value={claimWindow}
+                  onChange={setClaimWindow}
+                />
+                <HoursField
+                  label="Work"
+                  value={workWindow}
+                  onChange={setWorkWindow}
+                />
+                <HoursField
+                  label="Review"
+                  value={reviewWindow}
+                  onChange={setReviewWindow}
+                />
               </div>
               {reviewerError && (
                 <p className="m-0 text-xs text-[#a24132]" role="alert">
@@ -355,14 +358,15 @@ export function WorkspaceForm() {
                 </p>
               )}
               <button
-                className="self-start inline-flex items-center gap-2.5 min-h-[46px] px-5 rounded-md bg-[#171a15] text-white border-0 text-xs font-medium cursor-pointer transition-colors duration-180 hover:bg-[#30372c]"
+                className={`${BTN_PRIMARY} mt-1 self-start`}
                 type="submit"
               >
-                Review workspace <ArrowRight size={16} />
+                Review workspace
+                <ArrowRight size={16} />
               </button>
             </form>
           ) : (
-            <div className="p-7 border border-line bg-white flex flex-col items-start gap-4">
+            <div className="flex flex-col items-start gap-4 border border-[#e6e9e3] bg-white p-4 sm:p-7">
               <div className="grid place-items-center w-9 h-9 rounded-full bg-[#f0f5ec] text-[#528d3a] font-bold">
                 ✓
               </div>
@@ -373,7 +377,7 @@ export function WorkspaceForm() {
                 Sign with your Solana Devnet wallet to initialize this workspace
                 on-chain.
               </p>
-              <dl className="w-full m-0 divide-y divide-line border-y border-line text-xs">
+              <dl className="w-full m-0 divide-y divide-line border-y border-line text-xs text-[13px]">
                 <div className="py-3 flex justify-between gap-4">
                   <dt className="text-muted">Name</dt>
                   <dd className="m-0 font-medium text-[#171a15]">
@@ -395,17 +399,17 @@ export function WorkspaceForm() {
                 </div>
               </dl>
 
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex w-full flex-col gap-3 sm:flex-row">
                 <button
                   type="button"
                   disabled={submitting}
-                  className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-md bg-[#171a15] text-white border-0 text-xs font-medium cursor-pointer hover:bg-[#30372c] disabled:opacity-60"
+                  className={BTN_PRIMARY}
                   onClick={() => void handlePublishWorkspace()}
                 >
                   {submitting ? (
-                    <LoaderCircle size={15} className="animate-spin" />
+                    <LoaderCircle size={16} className="animate-spin" />
                   ) : (
-                    <Wallet size={15} />
+                    <Wallet size={16} />
                   )}
                   {submitting
                     ? "Signing on Devnet..."
@@ -414,10 +418,10 @@ export function WorkspaceForm() {
                 <button
                   type="button"
                   disabled={submitting}
-                  className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-md border border-line bg-white text-[#171a15] text-xs cursor-pointer hover:bg-soft disabled:opacity-60"
+                  className={BTN_OUTLINE}
                   onClick={() => setReviewed(false)}
                 >
-                  Back to editing
+                  <ArrowLeft size={16} /> Back to editing
                 </button>
               </div>
 
@@ -432,19 +436,8 @@ export function WorkspaceForm() {
             </div>
           )}
         </section>
-        <aside className="p-7 border border-line bg-soft flex flex-col gap-5">
-          <div className="text-[10px] tracking-[0.06em] text-[#8a8e85]">
-            KREDOWORK / WORKSPACES
-          </div>
-          <img
-            src="/icon.svg"
-            alt=""
-            width={21}
-            height={21}
-            className="shrink-0 block"
-            aria-hidden="true"
-          />
-          <h2 className="m-0 text-2xl font-semibold tracking-[-0.8px] leading-tight text-[#171a15]">
+        <aside className="flex flex-col gap-5 border border-line bg-soft p-5 sm:p-7 lg:sticky lg:top-6">
+          <h2 className="m-0 text-2xl font-semibold tracking-[-0.04em] leading-tight text-[#171a15]">
             A shared place
             <br />
             to coordinate.

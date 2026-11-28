@@ -26,6 +26,8 @@ export type Translations = {
     register: string;
     accountAccess: string;
     home: string;
+    newBounty: string;
+    newWorkspace: string;
   };
   home: {
     workOpen: string;

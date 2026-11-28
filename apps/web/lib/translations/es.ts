@@ -28,6 +28,8 @@ export const es = {
     register: "Comenzar",
     accountAccess: "Entrar / Registrarse",
     home: "Inicio",
+    newBounty: "Nueva tarea",
+    newWorkspace: "Nuevo espacio",
   },
   home: {
     workOpen: "El buen trabajo",
