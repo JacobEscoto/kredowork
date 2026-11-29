@@ -204,6 +204,161 @@ export const en = {
       REJECTED: "Needs revision",
     },
   },
+  bountyDetail: {
+    factTimeLeft: "Time left",
+    factApproval: "Approval",
+    factSpace: "Space",
+    factUsdApprox: "≈ ${{usd}} USD",
+
+    countdownRemaining: "remaining",
+    statusExpiredMsg: "This bounty is expired or cancelled.",
+    statusRejectedMsg: "The reviewer declined this delivery.",
+    statusDisputedMsg: "A bonded dispute resolution is in progress.",
+
+    actionsTitle: "Bounty actions",
+    actingAs: "Acting as",
+    roleContributor: "Contributor",
+    roleReviewer: "Authorized reviewer",
+    rolePublic: "Any wallet",
+    roleSponsor: "Sponsor",
+
+    submitTitle: "Submit your work",
+    submitBody:
+      "Share a public link and a short note. Your delivery hash will be signed on Solana Devnet.",
+    workLinkLabel: "Work link",
+    workLinkPlaceholder: "https://github.com/...",
+    evidenceLabel: "Evidence or notes",
+    evidencePlaceholder: "Summarize the changes and how to verify them",
+    signingOnDevnet: "Signing on Devnet...",
+    signAndSubmitWork: "Sign & submit work",
+
+    cancelTitle: "Cancel open bounty",
+    cancelBody:
+      "Since no work has been submitted yet, you can cancel this bounty and recover the escrowed SOL.",
+    cancelButton: "Cancel bounty & reclaim SOL",
+
+    reviewTitle: "Review the delivery",
+    reviewBody:
+      "Verify the submitted work before signing. Reaching quorum opens the optimistic review window.",
+    notAuthorizedReviewer:
+      "Connected wallet ({{wallet}}) is not in this workspace's authorized reviewers list.",
+    openSubmittedWork: "Open submitted work URL",
+    deliveryHash: "Delivery hash",
+    approveDelivery: "Approve delivery",
+    rejectDelivery: "Reject delivery",
+
+    reviewCompleteTitle: "Review window complete",
+    reviewCompleteBody:
+      "Anyone can finalize the bounty on Devnet and release the escrowed reward to the contributor.",
+    finalizeButton: "Finalize and release payment",
+
+    reclaimTitle: "Reclaim expired escrow",
+    reclaimBody:
+      "Reclaim the locked funds after the bounty deadline has passed.",
+    reclaimButton: "Reclaim expired funds",
+
+    completedTitle: "Bounty completed",
+    completedBody: "Escrow has been settled on Solana Devnet.",
+
+    noActionTitle: "No action is available for this role and status.",
+    noActionChallengeWait:
+      "Wait for the optimistic challenge window to finish, or open a bonded dispute below.",
+    noActionSwitchRole:
+      "Switch roles above or wait for the current stage window to complete.",
+
+    disputeTitle: "Bonded Arbitration",
+    disputeSubtitle: "3-arbiter quorum resolution on Solana Devnet",
+    disputePdaLabel: "Dispute PDA: {{pda}}",
+
+    challengeRejectedBody:
+      "Challenge the rejection by posting a challenge bond and nominating 3 independent arbiters.",
+    challengePreApprovedBody:
+      "Challenge this pre-approval before the optimistic window closes.",
+    challengeLinkLabel: "Supporting link (optional)",
+    challengeNotesLabel: "Challenge rationale & evidence",
+    challengeNotesPlaceholder:
+      "Explain why the acceptance criteria were or were not met",
+    arbiterPanelLabel: "Arbiter panel (3 unique public Solana addresses)",
+    arbiter1Placeholder: "Arbiter 1 pubkey",
+    arbiter2Placeholder: "Arbiter 2 pubkey",
+    arbiter3Placeholder: "Arbiter 3 pubkey",
+    openingDispute: "Opening dispute...",
+    postBondOpenDispute: "Post bond & open dispute",
+
+    challengerLabel: "Challenger",
+    respondentLabel: "Respondent",
+    arbiterVotesLabel: "Arbiter votes",
+    arbiterVotesValue: "Challenger {{challenger}} : {{respondent}} Respondent",
+    assignedArbitersLabel: "Assigned arbiters",
+
+    defenseTitle: "Submit respondent defense",
+    defenseBody:
+      "The respondent ({{wallet}}) can match the bond and submit counter-evidence.",
+    defenseUrlPlaceholder: "Defense reference URL (optional)",
+    defenseNotesPlaceholder: "Present your defense evidence for the arbiters",
+    postDefenseButton: "Post defense bond & submit",
+
+    votingTitle: "Arbiter voting",
+    votingIsArbiter:
+      "Your connected wallet is on the arbiter panel. Cast your binding vote:",
+    votingConnectArbiter:
+      "Connect an assigned arbiter wallet to vote on this dispute.",
+    voteChallenger: "Vote for Challenger",
+    voteRespondent: "Vote for Respondent",
+
+    resolveTitle: "Settle dispute on-chain",
+    resolveBody:
+      "Quorum or deadline reached. Execute final settlement to distribute escrow, bonds, and arbiter rewards.",
+    resolveButton: "Resolve & settle dispute",
+
+    specificationTitle: "Specification",
+    dueDate: "Due date",
+    specificationHash: "Specification hash",
+    copySpecHashAria: "Copy specification hash",
+    viewSponsorReputation: "View sponsor reputation",
+    viewContributorReputation: "View contributor reputation",
+
+    feedbackWorkSubmitted: "Work submitted on Devnet ({{sig}}…).",
+    feedbackQuorumReached: "Quorum reached — bounty pre-approved ({{sig}}…).",
+    feedbackVoteRecorded: "Approval vote recorded on-chain ({{sig}}…).",
+    feedbackRejected: "Delivery rejected on Devnet ({{sig}}…).",
+    feedbackEscrowReleased: "Escrow released to contributor ({{sig}}…).",
+    feedbackEscrowRefunded: "Escrow refunded to sponsor ({{sig}}…).",
+    feedbackDisputeOpened: "Dispute opened on Devnet ({{sig}}…).",
+    feedbackDefenseSubmitted: "Defense bond & evidence submitted ({{sig}}…).",
+    feedbackVoteCast: "Arbiter vote cast for {{side}} ({{sig}}…).",
+    feedbackDisputeResolved:
+      "Dispute resolved and escrow settled on Devnet ({{sig}}…).",
+
+    errWalletError: "Wallet error",
+    errMissingPda: "Missing on-chain bounty PDA metadata.",
+    errBountyNotFound: "Bounty account was not found on Solana Devnet.",
+    errBountyNotFoundShort: "Bounty account not found on Devnet.",
+    errBountyNotFoundDevnet: "Bounty not found on Devnet.",
+    errBountyOrWorkspaceNotFound:
+      "Could not load bounty or workspace from Devnet.",
+    errNoClaimant: "No contributor claimant recorded on-chain.",
+    errInvalidArbiters:
+      "Provide 3 unique, valid Solana addresses for the arbitration panel.",
+    errCannotDetermineRespondent:
+      "Could not determine dispute respondent from on-chain bounty state.",
+    errSelfDispute:
+      "You cannot open a dispute against your own address. Switch to a challenger wallet.",
+    errFailedSubmitWork: "Failed to submit work.",
+    errReviewFailed: "Review transaction failed.",
+    errFinalizeFailed: "Failed to finalize payout.",
+    errRefundFailed: "Refund transaction failed.",
+    errOpenDisputeFailed: "Failed to open dispute.",
+    errDefenseFailed: "Failed to submit defense.",
+    errVoteFailed: "Failed to cast arbiter vote.",
+    errResolveFailed: "Failed to resolve dispute.",
+    errLoadBountyWorkspaceDispute:
+      "Could not load bounty, workspace, or dispute from Devnet.",
+    errMetadataSyncFailed:
+      "On-chain transaction succeeded, but metadata sync failed.",
+    errDisputeMetadataSaveFailed:
+      "Dispute transaction succeeded, but metadata save failed.",
+  },
   about: {
     clearerWay: "A simpler way",
     toBuild: "to ship",
@@ -396,6 +551,8 @@ export const en = {
     initPending:
       "This wallet's profile will be initialized after its first bounty is completed or reviewed.",
     noProfileYet: "No reputation profile is recorded for this wallet yet.",
+    reviewsAndArbitrations:
+      "{{reviews}} reviews · {{arbitrations}} arbitrations",
   },
   notFound: {
     code: "404 · Page not found",

@@ -16,7 +16,7 @@ import {
   Users,
 } from "lucide-react";
 import SiteHeader from "@/components/site-header";
-import Brand from "@/components/brand";
+import Footer from "@/components/footer";
 import { useTranslation } from "@/components/language-provider";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { PAGE_MAIN } from "@/lib/ui";
@@ -329,18 +329,14 @@ export default function HomePage({
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="mt-auto flex items-center justify-between gap-5 py-5 text-[11px] text-[#777c73] max-[760px]:flex-wrap max-[760px]:gap-3 max-[460px]:items-start max-[460px]:gap-3.5">
-        <Brand compact variant="footer" />
-        <nav
-          className="ml-auto flex items-center gap-[clamp(16px,3vw,28px)] max-[460px]:ml-6.75 max-[460px]:w-full max-[460px]:gap-5 [&_a]:text-[11px] [&_a]:text-[#71766e] [&_a]:no-underline [&_a:hover]:text-[#171a15]"
-          aria-label={t("common.footerNavAria")}
-        >
-          <Link href="/about">{t("nav.about")}</Link>
-          <Link href="/bounties">{t("nav.bounties")}</Link>
-          <Link href="/workspaces/new">{t("nav.workspaces")}</Link>
-        </nav>
-      </footer>
+      <Footer
+        links={[
+          { href: "/about", labelKey: "nav.about" },
+          { href: "/bounties", labelKey: "nav.bounties" },
+          { href: "/workspaces/new", labelKey: "nav.workspaces" },
+        ]}
+        className="mt-auto py-5 text-[11px] text-[#777c73]"
+      />
     </main>
   );
 }

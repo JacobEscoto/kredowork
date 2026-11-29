@@ -135,7 +135,7 @@ export const fr = {
     listHeadApproval: "Revue",
     listHeadSpec: "Brief",
     vaultLocked: "réservée dès le départ",
-    daysRemaining: "{{days} jours restants",
+    daysRemaining: "{{days}} jours restants",
     finished: "Clôturée",
     copyHash: "Copier le code de vérification {{hash}}",
     viewBounty: "Voir {{title}}",
@@ -222,6 +222,165 @@ export const fr = {
       DISPUTED: "En litige",
       REJECTED: "À ajuster",
     },
+  },
+  bountyDetail: {
+    factTimeLeft: "Temps restant",
+    factApproval: "Approbation",
+    factSpace: "Espace",
+    factUsdApprox: "≈ {{usd}} $ US",
+
+    countdownRemaining: "restants",
+    statusExpiredMsg: "Cette mission est expirée ou annulée.",
+    statusRejectedMsg: "Le réviseur a refusé cette livraison.",
+    statusDisputedMsg: "Une résolution de litige cautionnée est en cours.",
+
+    actionsTitle: "Actions de la mission",
+    actingAs: "Agir en tant que",
+    roleContributor: "Contributeur",
+    roleReviewer: "Réviseur autorisé",
+    rolePublic: "N'importe quel wallet",
+    roleSponsor: "Sponsor",
+
+    submitTitle: "Soumettez votre travail",
+    submitBody:
+      "Partagez un lien public et une courte note. Le hash de votre livraison sera signé sur Solana Devnet.",
+    workLinkLabel: "Lien du travail",
+    workLinkPlaceholder: "https://github.com/...",
+    evidenceLabel: "Preuves ou notes",
+    evidencePlaceholder: "Résumez les changements et comment les vérifier",
+    signingOnDevnet: "Signature sur Devnet...",
+    signAndSubmitWork: "Signer et soumettre le travail",
+
+    cancelTitle: "Annuler la mission ouverte",
+    cancelBody:
+      "Comme aucun travail n'a encore été soumis, vous pouvez annuler cette mission et récupérer le SOL en séquestre.",
+    cancelButton: "Annuler la mission et récupérer le SOL",
+
+    reviewTitle: "Examiner la livraison",
+    reviewBody:
+      "Vérifiez le travail soumis avant de signer. Atteindre le quorum ouvre la fenêtre de revue optimiste.",
+    notAuthorizedReviewer:
+      "Le wallet connecté ({{wallet}}) ne figure pas dans la liste des réviseurs autorisés de cet espace.",
+    openSubmittedWork: "Ouvrir l'URL du travail soumis",
+    deliveryHash: "Hash de la livraison",
+    approveDelivery: "Approuver la livraison",
+    rejectDelivery: "Refuser la livraison",
+
+    reviewCompleteTitle: "Fenêtre de revue terminée",
+    reviewCompleteBody:
+      "N'importe qui peut finaliser la mission sur Devnet et libérer la récompense en séquestre au contributeur.",
+    finalizeButton: "Finaliser et libérer le paiement",
+
+    reclaimTitle: "Récupérer le séquestre expiré",
+    reclaimBody:
+      "Récupérez les fonds verrouillés une fois la date limite de la mission dépassée.",
+    reclaimButton: "Récupérer les fonds expirés",
+
+    completedTitle: "Mission terminée",
+    completedBody: "Le séquestre a été réglé sur Solana Devnet.",
+
+    noActionTitle: "Aucune action n'est disponible pour ce rôle et ce statut.",
+    noActionChallengeWait:
+      "Attendez la fin de la fenêtre de contestation optimiste ou ouvrez un litige cautionné ci-dessous.",
+    noActionSwitchRole:
+      "Changez de rôle ci-dessus ou attendez la fin de la fenêtre de l'étape en cours.",
+
+    disputeTitle: "Arbitrage cautionné",
+    disputeSubtitle: "Résolution par quorum de 3 arbitres sur Solana Devnet",
+    disputePdaLabel: "PDA du litige : {{pda}}",
+
+    challengeRejectedBody:
+      "Contestez le rejet en déposant une caution de contestation et en nommant 3 arbitres indépendants.",
+    challengePreApprovedBody:
+      "Contestez cette pré-approbation avant la fermeture de la fenêtre optimiste.",
+    challengeLinkLabel: "Lien justificatif (facultatif)",
+    challengeNotesLabel: "Motif et preuves de la contestation",
+    challengeNotesPlaceholder:
+      "Expliquez pourquoi les critères d'acceptation ont été respectés ou non",
+    arbiterPanelLabel: "Panel d'arbitres (3 adresses publiques Solana uniques)",
+    arbiter1Placeholder: "Pubkey de l'arbitre 1",
+    arbiter2Placeholder: "Pubkey de l'arbitre 2",
+    arbiter3Placeholder: "Pubkey de l'arbitre 3",
+    openingDispute: "Ouverture du litige...",
+    postBondOpenDispute: "Déposer la caution et ouvrir le litige",
+
+    challengerLabel: "Contestataire",
+    respondentLabel: "Défendeur",
+    arbiterVotesLabel: "Votes des arbitres",
+    arbiterVotesValue:
+      "Contestataire {{challenger}} : {{respondent}} Défendeur",
+    assignedArbitersLabel: "Arbitres assignés",
+
+    defenseTitle: "Soumettre la défense du défendeur",
+    defenseBody:
+      "Le défendeur ({{wallet}}) peut égaler la caution et soumettre des contre-preuves.",
+    defenseUrlPlaceholder: "URL de référence pour la défense (facultatif)",
+    defenseNotesPlaceholder: "Présentez vos preuves de défense aux arbitres",
+    postDefenseButton: "Déposer la caution de défense et soumettre",
+
+    votingTitle: "Vote des arbitres",
+    votingIsArbiter:
+      "Votre wallet connecté fait partie du panel d'arbitres. Exprimez votre vote contraignant :",
+    votingConnectArbiter:
+      "Connectez un wallet d'arbitre assigné pour voter sur ce litige.",
+    voteChallenger: "Voter pour le contestataire",
+    voteRespondent: "Voter pour le défendeur",
+
+    resolveTitle: "Régler le litige on-chain",
+    resolveBody:
+      "Quorum ou délai atteint. Exécutez le règlement final pour distribuer le séquestre, les cautions et les récompenses des arbitres.",
+    resolveButton: "Résoudre et régler le litige",
+
+    specificationTitle: "Spécification",
+    dueDate: "Date d'échéance",
+    specificationHash: "Hash de la spécification",
+    copySpecHashAria: "Copier le hash de la spécification",
+    viewSponsorReputation: "Voir la réputation du sponsor",
+    viewContributorReputation: "Voir la réputation du contributeur",
+
+    feedbackWorkSubmitted: "Travail soumis sur Devnet ({{sig}}…).",
+    feedbackQuorumReached: "Quorum atteint — mission pré-approuvée ({{sig}}…).",
+    feedbackVoteRecorded: "Vote d'approbation enregistré on-chain ({{sig}}…).",
+    feedbackRejected: "Livraison refusée sur Devnet ({{sig}}…).",
+    feedbackEscrowReleased: "Séquestre libéré au contributeur ({{sig}}…).",
+    feedbackEscrowRefunded: "Séquestre remboursé au sponsor ({{sig}}…).",
+    feedbackDisputeOpened: "Litige ouvert sur Devnet ({{sig}}…).",
+    feedbackDefenseSubmitted:
+      "Caution de défense et preuves soumises ({{sig}}…).",
+    feedbackVoteCast:
+      "Vote d'arbitre exprimé en faveur de {{side}} ({{sig}}…).",
+    feedbackDisputeResolved:
+      "Litige résolu et séquestre réglé sur Devnet ({{sig}}…).",
+
+    errWalletError: "Erreur de wallet",
+    errMissingPda: "Métadonnées PDA on-chain de la mission manquantes.",
+    errBountyNotFound:
+      "Le compte de la mission est introuvable sur Solana Devnet.",
+    errBountyNotFoundShort: "Compte de la mission introuvable sur Devnet.",
+    errBountyNotFoundDevnet: "Mission introuvable sur Devnet.",
+    errBountyOrWorkspaceNotFound:
+      "Impossible de charger la mission ou l'espace depuis Devnet.",
+    errNoClaimant: "Aucun contributeur enregistré on-chain pour cette mission.",
+    errInvalidArbiters:
+      "Fournissez 3 adresses Solana uniques et valides pour le panel d'arbitrage.",
+    errCannotDetermineRespondent:
+      "Impossible de déterminer le défendeur du litige à partir de l'état on-chain de la mission.",
+    errSelfDispute:
+      "Vous ne pouvez pas ouvrir un litige contre votre propre adresse. Changez pour un wallet contestataire.",
+    errFailedSubmitWork: "Échec de la soumission du travail.",
+    errReviewFailed: "La transaction de revue a échoué.",
+    errFinalizeFailed: "Échec de la finalisation du paiement.",
+    errRefundFailed: "La transaction de remboursement a échoué.",
+    errOpenDisputeFailed: "Échec de l'ouverture du litige.",
+    errDefenseFailed: "Échec de la soumission de la défense.",
+    errVoteFailed: "Échec de l'expression du vote d'arbitre.",
+    errResolveFailed: "Échec de la résolution du litige.",
+    errLoadBountyWorkspaceDispute:
+      "Impossible de charger la mission, l'espace ou le litige depuis Devnet.",
+    errMetadataSyncFailed:
+      "La transaction on-chain a réussi, mais la synchronisation des métadonnées a échoué.",
+    errDisputeMetadataSaveFailed:
+      "La transaction du litige a réussi, mais l'enregistrement des métadonnées a échoué.",
   },
   about: {
     clearerWay: "Une façon plus simple",
@@ -424,6 +583,7 @@ export const fr = {
       "Le profil de ce wallet sera initialisé après sa première mission terminée ou revue.",
     noProfileYet:
       "Aucun profil de réputation n’est enregistré pour ce wallet pour le moment.",
+    reviewsAndArbitrations: "{{reviews}} revues · {{arbitrations}} arbitrages",
   },
   notFound: {
     code: "404 · Page introuvable",

@@ -220,6 +220,164 @@ export const es = {
       REJECTED: "Requiere ajustes",
     },
   },
+  bountyDetail: {
+    factTimeLeft: "Tiempo restante",
+    factApproval: "Aprobación",
+    factSpace: "Espacio",
+    factUsdApprox: "≈ ${{usd}} USD",
+
+    countdownRemaining: "restantes",
+    statusExpiredMsg: "Esta tarea está expirada o cancelada.",
+    statusRejectedMsg: "El revisor rechazó esta entrega.",
+    statusDisputedMsg: "Hay una disputa con arbitraje en curso.",
+
+    actionsTitle: "Acciones de la tarea",
+    actingAs: "Actuando como",
+    roleContributor: "Contribuidor",
+    roleReviewer: "Revisor autorizado",
+    rolePublic: "Cualquier wallet",
+    roleSponsor: "Patrocinador",
+
+    submitTitle: "Envía tu trabajo",
+    submitBody:
+      "Comparte un enlace público y una nota breve. El hash de tu entrega se firmará en Solana Devnet.",
+    workLinkLabel: "Enlace del trabajo",
+    workLinkPlaceholder: "https://github.com/...",
+    evidenceLabel: "Evidencia o notas",
+    evidencePlaceholder: "Resume los cambios y cómo verificarlos",
+    signingOnDevnet: "Firmando en Devnet...",
+    signAndSubmitWork: "Firmar y enviar trabajo",
+
+    cancelTitle: "Cancelar tarea abierta",
+    cancelBody:
+      "Como aún no se ha enviado trabajo, puedes cancelar esta tarea y recuperar el SOL en garantía.",
+    cancelButton: "Cancelar tarea y recuperar SOL",
+
+    reviewTitle: "Revisar la entrega",
+    reviewBody:
+      "Verifica el trabajo enviado antes de firmar. Alcanzar el quórum abre la ventana de revisión optimista.",
+    notAuthorizedReviewer:
+      "La wallet conectada ({{wallet}}) no está en la lista de revisores autorizados de este espacio.",
+    openSubmittedWork: "Abrir URL del trabajo enviado",
+    deliveryHash: "Hash de la entrega",
+    approveDelivery: "Aprobar entrega",
+    rejectDelivery: "Rechazar entrega",
+
+    reviewCompleteTitle: "Ventana de revisión completada",
+    reviewCompleteBody:
+      "Cualquiera puede finalizar la tarea en Devnet y liberar la recompensa en garantía al contribuidor.",
+    finalizeButton: "Finalizar y liberar pago",
+
+    reclaimTitle: "Recuperar garantía expirada",
+    reclaimBody:
+      "Recupera los fondos bloqueados una vez vencido el plazo de la tarea.",
+    reclaimButton: "Recuperar fondos expirados",
+
+    completedTitle: "Tarea completada",
+    completedBody: "La garantía se ha liquidado en Solana Devnet.",
+
+    noActionTitle: "No hay ninguna acción disponible para este rol y estado.",
+    noActionChallengeWait:
+      "Espera a que termine la ventana optimista de desafío o abre una disputa con garantía abajo.",
+    noActionSwitchRole:
+      "Cambia de rol arriba o espera a que finalice la ventana de la etapa actual.",
+
+    disputeTitle: "Arbitraje con garantía",
+    disputeSubtitle: "Resolución por quórum de 3 árbitros en Solana Devnet",
+    disputePdaLabel: "PDA de la disputa: {{pda}}",
+
+    challengeRejectedBody:
+      "Impugna el rechazo depositando una garantía de desafío y nominando 3 árbitros independientes.",
+    challengePreApprovedBody:
+      "Impugna esta preaprobación antes de que cierre la ventana optimista.",
+    challengeLinkLabel: "Enlace de soporte (opcional)",
+    challengeNotesLabel: "Motivo y evidencia del desafío",
+    challengeNotesPlaceholder:
+      "Explica por qué los criterios de aceptación se cumplieron o no",
+    arbiterPanelLabel:
+      "Panel de árbitros (3 direcciones públicas únicas de Solana)",
+    arbiter1Placeholder: "Pubkey del árbitro 1",
+    arbiter2Placeholder: "Pubkey del árbitro 2",
+    arbiter3Placeholder: "Pubkey del árbitro 3",
+    openingDispute: "Abriendo disputa...",
+    postBondOpenDispute: "Depositar garantía y abrir disputa",
+
+    challengerLabel: "Impugnante",
+    respondentLabel: "Defensor",
+    arbiterVotesLabel: "Votos de árbitros",
+    arbiterVotesValue: "Impugnante {{challenger}} : {{respondent}} Defensor",
+    assignedArbitersLabel: "Árbitros asignados",
+
+    defenseTitle: "Presentar defensa del defensor",
+    defenseBody:
+      "El defensor ({{wallet}}) puede igualar la garantía y presentar contraevidencia.",
+    defenseUrlPlaceholder: "URL de referencia de la defensa (opcional)",
+    defenseNotesPlaceholder:
+      "Presenta la evidencia de tu defensa para los árbitros",
+    postDefenseButton: "Depositar garantía de defensa y enviar",
+
+    votingTitle: "Votación de árbitros",
+    votingIsArbiter:
+      "Tu wallet conectada está en el panel de árbitros. Emite tu voto vinculante:",
+    votingConnectArbiter:
+      "Conecta una wallet de árbitro asignada para votar sobre esta disputa.",
+    voteChallenger: "Votar por el impugnante",
+    voteRespondent: "Votar por el defensor",
+
+    resolveTitle: "Liquidar disputa on-chain",
+    resolveBody:
+      "Se alcanzó el quórum o el plazo. Ejecuta la liquidación final para distribuir la garantía, los bonos y las recompensas de árbitros.",
+    resolveButton: "Resolver y liquidar disputa",
+
+    specificationTitle: "Especificación",
+    dueDate: "Fecha de vencimiento",
+    specificationHash: "Hash de la especificación",
+    copySpecHashAria: "Copiar hash de la especificación",
+    viewSponsorReputation: "Ver reputación del patrocinador",
+    viewContributorReputation: "Ver reputación del contribuidor",
+
+    feedbackWorkSubmitted: "Trabajo enviado en Devnet ({{sig}}…).",
+    feedbackQuorumReached: "Quórum alcanzado — tarea preaprobada ({{sig}}…).",
+    feedbackVoteRecorded: "Voto de aprobación registrado on-chain ({{sig}}…).",
+    feedbackRejected: "Entrega rechazada en Devnet ({{sig}}…).",
+    feedbackEscrowReleased: "Garantía liberada al contribuidor ({{sig}}…).",
+    feedbackEscrowRefunded: "Garantía reembolsada al patrocinador ({{sig}}…).",
+    feedbackDisputeOpened: "Disputa abierta en Devnet ({{sig}}…).",
+    feedbackDefenseSubmitted:
+      "Garantía de defensa y evidencia enviadas ({{sig}}…).",
+    feedbackVoteCast: "Voto de árbitro emitido a favor de {{side}} ({{sig}}…).",
+    feedbackDisputeResolved:
+      "Disputa resuelta y garantía liquidada en Devnet ({{sig}}…).",
+
+    errWalletError: "Error de wallet",
+    errMissingPda: "Faltan los metadatos PDA on-chain de la tarea.",
+    errBountyNotFound: "La cuenta de la tarea no se encontró en Solana Devnet.",
+    errBountyNotFoundShort: "Cuenta de la tarea no encontrada en Devnet.",
+    errBountyNotFoundDevnet: "Tarea no encontrada en Devnet.",
+    errBountyOrWorkspaceNotFound:
+      "No se pudieron cargar la tarea o el espacio desde Devnet.",
+    errNoClaimant: "No hay contribuidor registrado on-chain.",
+    errInvalidArbiters:
+      "Proporciona 3 direcciones de Solana únicas y válidas para el panel de arbitraje.",
+    errCannotDetermineRespondent:
+      "No se pudo determinar el defensor de la disputa desde el estado on-chain de la tarea.",
+    errSelfDispute:
+      "No puedes abrir una disputa contra tu propia dirección. Cambia a una wallet impugnante.",
+    errFailedSubmitWork: "No se pudo enviar el trabajo.",
+    errReviewFailed: "Falló la transacción de revisión.",
+    errFinalizeFailed: "No se pudo finalizar el pago.",
+    errRefundFailed: "Falló la transacción de reembolso.",
+    errOpenDisputeFailed: "No se pudo abrir la disputa.",
+    errDefenseFailed: "No se pudo enviar la defensa.",
+    errVoteFailed: "No se pudo emitir el voto de árbitro.",
+    errResolveFailed: "No se pudo resolver la disputa.",
+    errLoadBountyWorkspaceDispute:
+      "No se pudieron cargar la tarea, el espacio o la disputa desde Devnet.",
+    errMetadataSyncFailed:
+      "La transacción on-chain tuvo éxito, pero falló la sincronización de metadatos.",
+    errDisputeMetadataSaveFailed:
+      "La transacción de la disputa tuvo éxito, pero falló el guardado de metadatos.",
+  },
   about: {
     clearerWay: "Una forma más clara",
     toBuild: "de construir",
@@ -418,6 +576,8 @@ export const es = {
     initPending:
       "El perfil de esta wallet se inicializará después de que su primera tarea se complete o se revise.",
     noProfileYet: "Todavía no hay perfil de reputación para esta wallet",
+    reviewsAndArbitrations:
+      "{{reviews}} revisiones · {{arbitrations}} arbitrajes",
   },
   notFound: {
     code: "404 · Página no encontrada",

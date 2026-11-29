@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Brand from "@/components/brand";
+import Footer from "@/components/footer";
 import WalletConnect from "@/components/wallet-connect";
 import GitHubSignInButton from "@/components/github-sign-in-button";
 import { useTranslation } from "@/components/language-provider";
@@ -93,11 +93,10 @@ export default function RegisterPage() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="flex flex-col items-start gap-3 border-t border-line py-4 text-xs text-[#6b7066] sm:flex-row sm:items-center sm:justify-between sm:gap-5">
-        <Brand compact variant="footer" />
-        <span>{t("common.builtForMaintainers")}</span>
-      </footer>
+      <Footer
+        content={<span>{t("common.builtForMaintainers")}</span>}
+        className="border-t border-line py-4 text-xs text-[#6b7066]"
+      />
     </main>
   );
 }

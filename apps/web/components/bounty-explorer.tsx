@@ -21,7 +21,7 @@ import {
   X,
 } from "lucide-react";
 import SiteHeader from "@/components/site-header";
-import Brand from "@/components/brand";
+import Footer from "@/components/footer";
 import { PAGE_MAIN, BTN_PRIMARY, BTN_OUTLINE } from "@/lib/ui";
 import { useTranslation } from "@/components/language-provider";
 import type { MarketplaceBounty, MarketplaceStatus } from "@/lib/marketplace";
@@ -176,7 +176,7 @@ export default function BountyExplorer({ bounties }: { bounties: Bounty[] }) {
           </div>
         </div>
 
-        {/* Buscador + filtros */}
+        {/* Search + filters */}
         <div className="mt-6">
           <label className="relative flex w-full items-center text-[#6b7066] focus-within:text-[#171a15]">
             <Search
@@ -248,7 +248,8 @@ export default function BountyExplorer({ bounties }: { bounties: Bounty[] }) {
             </div>
           </div>
         </div>
-        {/* Encabezado de columnas (solo escritorio) */}
+
+        {/* Column headers (desktop only) */}
         <div
           aria-hidden="true"
           className={`hidden gap-4 px-4 pb-3 pt-4 text-xs font-medium text-[#6b7066] lg:grid ${ROW_GRID}`}
@@ -261,10 +262,12 @@ export default function BountyExplorer({ bounties }: { bounties: Bounty[] }) {
           <span />
         </div>
 
-        {/* Lista */}
+        {/* List */}
         <div
           role="tabpanel"
-          aria-label={`Bounties ${statusLabel(active).toLowerCase()}`}
+          aria-label={t("bounties.tabPanelAria", {
+            status: statusLabel(active).toLowerCase(),
+          })}
           className="border-t border-line"
         >
           {filtered.length ? (
@@ -273,7 +276,7 @@ export default function BountyExplorer({ bounties }: { bounties: Bounty[] }) {
                 key={bounty.id}
                 className={`group relative grid grid-cols-1 gap-4 border-b border-line px-1 py-5 transition-colors hover:bg-[#fbfcfa] sm:px-2 lg:items-center lg:px-4 ${ROW_GRID}`}
               >
-                {/* Tarea */}
+                {/* Task */}
                 <div className="flex min-w-0 items-start gap-3">
                   <div
                     aria-hidden="true"
@@ -316,7 +319,7 @@ export default function BountyExplorer({ bounties }: { bounties: Bounty[] }) {
                   </div>
                 </div>
 
-                {/* Datos: 2 col (móvil), 4 col (sm), columnas del grid (lg) */}
+                {/* Data: 2 cols (mobile), 4 cols (sm), grid columns (lg) */}
                 <div className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4 lg:contents">
                   <div className="flex min-w-0 flex-col gap-1">
                     <span className="flex items-center gap-1.5 text-xs font-medium text-[#6b7066] lg:hidden">
@@ -452,15 +455,16 @@ export default function BountyExplorer({ bounties }: { bounties: Bounty[] }) {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer
+      <Footer
         id="how-it-works"
-        className="flex flex-col items-start gap-3 border-t border-line py-5 text-xs text-[#6b7066] md:flex-row md:items-center md:gap-5"
-      >
-        <Brand compact variant="footer" />
-        <span>{t("common.openCoordination")}</span>
-        <span className="md:ml-auto">{t("bounties.footerBuilt")}</span>
-      </footer>
+        content={
+          <>
+            <span>{t("common.openCoordination")}</span>
+            <span className="md:ml-auto">{t("bounties.footerBuilt")}</span>
+          </>
+        }
+        className="border-t border-line py-5 text-xs text-[#6b7066] md:flex-row md:items-center md:gap-5"
+      />
     </main>
   );
 }

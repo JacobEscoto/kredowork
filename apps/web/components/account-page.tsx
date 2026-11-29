@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { SiGithub } from "@icons-pack/react-simple-icons";
 import SignOutButton from "@/components/sign-out-button";
-import Brand from "@/components/brand";
+import Footer from "@/components/footer";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { uploadAvatar } from "@/lib/supabase/avatar";
 import { useTranslation } from "@/components/language-provider";
@@ -454,10 +454,10 @@ export default function AccountPage() {
         </div>
       </section>
 
-      <footer className="flex flex-col items-start gap-3 border-t border-line py-4 text-xs text-[#6b7066] sm:flex-row sm:items-center sm:justify-between sm:gap-5">
-        <Brand compact variant="footer" />
-        <span>{t("common.builtForMaintainers")}</span>
-      </footer>
+      <Footer
+        content={<span>{t("common.builtForMaintainers")}</span>}
+        className="border-t border-line py-4 text-xs text-[#6b7066]"
+      />
     </main>
   );
 }

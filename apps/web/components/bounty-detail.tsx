@@ -71,16 +71,6 @@ const stages: BountyStatus[] = [
   "PRE_APPROVED",
   "COMPLETED",
 ];
-const stageLabels: Record<BountyStatus, string> = {
-  OPEN: "Open",
-  CLAIMED: "Claimed",
-  SUBMITTED: "Submitted",
-  PRE_APPROVED: "Pre-approved",
-  COMPLETED: "Completed",
-  EXPIRED: "Expired",
-  DISPUTED: "Disputed",
-  REJECTED: "Rejected",
-};
 const stageIcons: Partial<Record<BountyStatus, LucideIcon>> = {
   OPEN: CircleDot,
   CLAIMED: UserCheck,
@@ -253,7 +243,7 @@ export function BountyDetail({
   );
   const [busy, setBusy] = useState(false);
 
-  // Estado de disputas
+  // Dispute state
   const [disputeAccount, setDisputeAccount] = useState<DisputeAccount | null>(
     null,
   );
@@ -266,7 +256,7 @@ export function BountyDetail({
   const [defenseUrl, setDefenseUrl] = useState("");
   const [defenseNotes, setDefenseNotes] = useState("");
 
-  // Reloj en tiempo real y desbloqueo automático al vencer la ventana optimista
+  // Real-time clock and auto-unlock when the optimistic window expires
   useEffect(() => {
     const timer = window.setInterval(() => {
       setSecondsLeft((prev) => {
@@ -280,7 +270,7 @@ export function BountyDetail({
     return () => window.clearInterval(timer);
   }, []);
 
-  // Auto-detección reactiva del rol al conectar wallet o cargar reviewers
+  // Reactive role auto-detection when wallet connects or reviewers load
   useEffect(() => {
     const pubkey = walletPair?.account.address;
     if (!pubkey) return;
@@ -293,7 +283,7 @@ export function BountyDetail({
     }
   }, [walletPair, workspaceReviewers, chainRecord?.creator_pubkey, onChainClaimant]);
 
-  // Sincronizar bounty, workspace y disputa activa desde Solana Devnet
+  // Sync bounty, workspace, and active dispute from Solana Devnet
   useEffect(() => {
     if (!chainRecord?.bounty_pda || !chainRecord?.workspace_pda) return;
     let active = true;
@@ -320,7 +310,7 @@ export function BountyDetail({
           const mappedStatus = mapOnChainStatus(onChainBounty.status);
           if (mappedStatus) {
             setStatus(mappedStatus);
-            // Si Supabase estaba atrasado respecto a Devnet, sincronizar silenciosamente
+            // If Supabase lagged behind Devnet, silently resync
             if (mappedStatus !== bounty.status) {
               fetch(
                 `/api/bounties/${encodeURIComponent(chainRecord.bounty_pda)}`,
@@ -397,8 +387,7 @@ export function BountyDetail({
     if (!res.ok) {
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       throw new Error(
-        data.error ||
-          "On-chain transaction succeeded, but metadata sync failed.",
+        data.error || t("bountyDetail.errMetadataSyncFailed"),
       );
     }
   }
@@ -417,8 +406,7 @@ export function BountyDetail({
     if (!res.ok) {
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       throw new Error(
-        data.error ||
-          "Dispute transaction succeeded, but metadata save failed.",
+        data.error || t("bountyDetail.errDisputeMetadataSaveFailed"),
       );
     }
   }
@@ -430,7 +418,7 @@ export function BountyDetail({
     setBusy(true);
     try {
       if (!chainRecord?.bounty_pda || !chainRecord?.workspace_pda) {
-        throw new Error("Missing on-chain bounty PDA metadata.");
+        throw new Error(t("bountyDetail.errMissingPda"));
       }
       const pair = await ensureWallet();
       const contributor = toPayerAddress(pair);
@@ -439,7 +427,7 @@ export function BountyDetail({
 
       const onChainBounty = await client.fetchBounty(bountyAddr);
       if (!onChainBounty) {
-        throw new Error("Bounty account was not found on Solana Devnet.");
+        throw new Error(t("bountyDetail.errBountyNotFound"));
       }
 
       const deliveryPayload = {
@@ -474,11 +462,13 @@ export function BountyDetail({
       setOnChainClaimant(pair.account.address);
       setDeliveryHash(deliveryHex);
       setStatus("SUBMITTED");
-      setFeedback(`Work submitted on Devnet (${sig.slice(0, 8)}…).`);
+      setFeedback(
+        t("bountyDetail.feedbackWorkSubmitted", { sig: sig.slice(0, 8) }),
+      );
       router.refresh();
     } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : "Failed to submit work.",
+        err instanceof Error ? err.message : t("bountyDetail.errFailedSubmitWork"),
       );
     } finally {
       setBusy(false);
@@ -491,7 +481,7 @@ export function BountyDetail({
     setBusy(true);
     try {
       if (!chainRecord?.bounty_pda || !chainRecord?.workspace_pda) {
-        throw new Error("Missing on-chain bounty PDA metadata.");
+        throw new Error(t("bountyDetail.errMissingPda"));
       }
       const pair = await ensureWallet();
       const reviewer = toPayerAddress(pair);
@@ -501,7 +491,7 @@ export function BountyDetail({
 
       const onChainBounty = await client.fetchBounty(bountyAddress);
       if (!onChainBounty) {
-        throw new Error("Bounty account not found on Devnet.");
+        throw new Error(t("bountyDetail.errBountyNotFoundShort"));
       }
 
       if (decision === "approve") {
@@ -539,8 +529,12 @@ export function BountyDetail({
 
         setFeedback(
           nextStatus === "PRE_APPROVED"
-            ? `Quorum reached — bounty pre-approved (${sig.slice(0, 8)}…).`
-            : `Approval vote recorded on-chain (${sig.slice(0, 8)}…).`,
+            ? t("bountyDetail.feedbackQuorumReached", {
+                sig: sig.slice(0, 8),
+              })
+            : t("bountyDetail.feedbackVoteRecorded", {
+                sig: sig.slice(0, 8),
+              }),
         );
       } else {
         let contributorRep: Address | null = null;
@@ -569,13 +563,15 @@ export function BountyDetail({
         await patchMetadata({ status: "REJECTED" });
         setStatus("REJECTED");
         setSecondsLeft(0);
-        setFeedback(`Delivery rejected on Devnet (${sig.slice(0, 8)}…).`);
+        setFeedback(
+          t("bountyDetail.feedbackRejected", { sig: sig.slice(0, 8) }),
+        );
       }
 
       router.refresh();
     } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : "Review transaction failed.",
+        err instanceof Error ? err.message : t("bountyDetail.errReviewFailed"),
       );
     } finally {
       setBusy(false);
@@ -588,7 +584,7 @@ export function BountyDetail({
     setBusy(true);
     try {
       if (!chainRecord?.bounty_pda || !chainRecord?.workspace_pda) {
-        throw new Error("Missing on-chain bounty PDA metadata.");
+        throw new Error(t("bountyDetail.errMissingPda"));
       }
       const pair = await ensureWallet();
       const caller = toPayerAddress(pair);
@@ -601,10 +597,10 @@ export function BountyDetail({
         client.fetchWorkspace(wsAddress),
       ]);
       if (!onChainBounty || !onChainWorkspace) {
-        throw new Error("Could not load bounty or workspace from Devnet.");
+        throw new Error(t("bountyDetail.errBountyOrWorkspaceNotFound"));
       }
       if (!onChainBounty.claimant) {
-        throw new Error("No contributor claimant recorded on-chain.");
+        throw new Error(t("bountyDetail.errNoClaimant"));
       }
 
       const [repPda] = await deriveReputationProfilePda(onChainBounty.claimant);
@@ -629,11 +625,13 @@ export function BountyDetail({
       await patchMetadata({ status: "COMPLETED" });
       setStatus("COMPLETED");
       setSecondsLeft(0);
-      setFeedback(`Escrow released to contributor (${sig.slice(0, 8)}…).`);
+      setFeedback(
+        t("bountyDetail.feedbackEscrowReleased", { sig: sig.slice(0, 8) }),
+      );
       router.refresh();
     } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : "Failed to finalize payout.",
+        err instanceof Error ? err.message : t("bountyDetail.errFinalizeFailed"),
       );
     } finally {
       setBusy(false);
@@ -646,7 +644,7 @@ export function BountyDetail({
     setBusy(true);
     try {
       if (!chainRecord?.bounty_pda || !chainRecord?.workspace_pda) {
-        throw new Error("Missing on-chain bounty PDA metadata.");
+        throw new Error(t("bountyDetail.errMissingPda"));
       }
       const pair = await ensureWallet();
       const caller = toPayerAddress(pair);
@@ -656,7 +654,7 @@ export function BountyDetail({
 
       const onChainBounty = await client.fetchBounty(bountyAddress);
       if (!onChainBounty) {
-        throw new Error("Bounty not found on Devnet.");
+        throw new Error(t("bountyDetail.errBountyNotFoundDevnet"));
       }
 
       const ix =
@@ -679,18 +677,20 @@ export function BountyDetail({
       });
       setStatus("EXPIRED");
       setSecondsLeft(0);
-      setFeedback(`Escrow refunded to sponsor (${sig.slice(0, 8)}…).`);
+      setFeedback(
+        t("bountyDetail.feedbackEscrowRefunded", { sig: sig.slice(0, 8) }),
+      );
       router.refresh();
     } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : "Refund transaction failed.",
+        err instanceof Error ? err.message : t("bountyDetail.errRefundFailed"),
       );
     } finally {
       setBusy(false);
     }
   }
 
-  // ── Handlers de Disputas ───────────────────────────────────────────────────
+  // ── Dispute handlers ──────────────────────────────────────────────────────
 
   async function handleOpenDispute(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -699,16 +699,14 @@ export function BountyDetail({
     setBusy(true);
     try {
       if (!chainRecord?.bounty_pda || !chainRecord?.workspace_pda) {
-        throw new Error("Missing on-chain bounty PDA metadata.");
+        throw new Error(t("bountyDetail.errMissingPda"));
       }
       const rawArbiters = [arbiter1.trim(), arbiter2.trim(), arbiter3.trim()];
       if (
         rawArbiters.some((a) => !isAddress(a)) ||
         new Set(rawArbiters).size !== 3
       ) {
-        throw new Error(
-          "Provide 3 unique, valid Solana addresses for the arbitration panel.",
-        );
+        throw new Error(t("bountyDetail.errInvalidArbiters"));
       }
 
       const pair = await ensureWallet();
@@ -719,7 +717,7 @@ export function BountyDetail({
 
       const onChainBounty = await client.fetchBounty(bountyAddress);
       if (!onChainBounty) {
-        throw new Error("Bounty account not found on Devnet.");
+        throw new Error(t("bountyDetail.errBountyNotFoundShort"));
       }
 
       const respondent =
@@ -728,15 +726,11 @@ export function BountyDetail({
           : onChainBounty.claimant;
 
       if (!respondent) {
-        throw new Error(
-          "Could not determine dispute respondent from on-chain bounty state.",
-        );
+        throw new Error(t("bountyDetail.errCannotDetermineRespondent"));
       }
 
       if (String(respondent) === pair.account.address) {
-        throw new Error(
-          "You cannot open a dispute against your own address. Switch to a challenger wallet.",
-        );
+        throw new Error(t("bountyDetail.errSelfDispute"));
       }
 
       const challengePayload = {
@@ -774,11 +768,13 @@ export function BountyDetail({
 
       setStatus("DISPUTED");
       await refreshDisputeState();
-      setFeedback(`Dispute opened on Devnet (${sig.slice(0, 8)}…).`);
+      setFeedback(
+        t("bountyDetail.feedbackDisputeOpened", { sig: sig.slice(0, 8) }),
+      );
       router.refresh();
     } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : "Failed to open dispute.",
+        err instanceof Error ? err.message : t("bountyDetail.errOpenDisputeFailed"),
       );
     } finally {
       setBusy(false);
@@ -792,7 +788,7 @@ export function BountyDetail({
     setBusy(true);
     try {
       if (!chainRecord?.bounty_pda || !chainRecord?.workspace_pda) {
-        throw new Error("Missing on-chain bounty PDA metadata.");
+        throw new Error(t("bountyDetail.errMissingPda"));
       }
       const pair = await ensureWallet();
       const respondent = toPayerAddress(pair);
@@ -802,7 +798,7 @@ export function BountyDetail({
 
       const onChainBounty = await client.fetchBounty(bountyAddress);
       if (!onChainBounty) {
-        throw new Error("Bounty account not found on Devnet.");
+        throw new Error(t("bountyDetail.errBountyNotFoundShort"));
       }
 
       const [derivedDispute] = await deriveDisputePda(bountyAddress);
@@ -834,11 +830,13 @@ export function BountyDetail({
       });
 
       await refreshDisputeState();
-      setFeedback(`Defense bond & evidence submitted (${sig.slice(0, 8)}…).`);
+      setFeedback(
+        t("bountyDetail.feedbackDefenseSubmitted", { sig: sig.slice(0, 8) }),
+      );
       router.refresh();
     } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : "Failed to submit defense.",
+        err instanceof Error ? err.message : t("bountyDetail.errDefenseFailed"),
       );
     } finally {
       setBusy(false);
@@ -851,7 +849,7 @@ export function BountyDetail({
     setBusy(true);
     try {
       if (!chainRecord?.bounty_pda || !chainRecord?.workspace_pda) {
-        throw new Error("Missing on-chain bounty PDA metadata.");
+        throw new Error(t("bountyDetail.errMissingPda"));
       }
       const pair = await ensureWallet();
       const arbiter = toPayerAddress(pair);
@@ -861,7 +859,7 @@ export function BountyDetail({
 
       const onChainBounty = await client.fetchBounty(bountyAddress);
       if (!onChainBounty) {
-        throw new Error("Bounty account not found on Devnet.");
+        throw new Error(t("bountyDetail.errBountyNotFoundShort"));
       }
 
       const ix = await client.buildVoteDisputeIx({
@@ -874,11 +872,16 @@ export function BountyDetail({
       const sig = await signAndSendDevnetInstruction(pair, ix);
       await new Promise((r) => setTimeout(r, 1200));
       await refreshDisputeState();
-      setFeedback(`Arbiter vote cast for ${side} (${sig.slice(0, 8)}…).`);
+      setFeedback(
+        t("bountyDetail.feedbackVoteCast", {
+          side,
+          sig: sig.slice(0, 8),
+        }),
+      );
       router.refresh();
     } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : "Failed to cast arbiter vote.",
+        err instanceof Error ? err.message : t("bountyDetail.errVoteFailed"),
       );
     } finally {
       setBusy(false);
@@ -891,7 +894,7 @@ export function BountyDetail({
     setBusy(true);
     try {
       if (!chainRecord?.bounty_pda || !chainRecord?.workspace_pda) {
-        throw new Error("Missing on-chain bounty PDA metadata.");
+        throw new Error(t("bountyDetail.errMissingPda"));
       }
       const pair = await ensureWallet();
       const caller = toPayerAddress(pair);
@@ -906,9 +909,7 @@ export function BountyDetail({
       ]);
 
       if (!onChainBounty || !onChainWorkspace || !disputeRes) {
-        throw new Error(
-          "Could not load bounty, workspace, or dispute from Devnet.",
-        );
+        throw new Error(t("bountyDetail.errLoadBountyWorkspaceDispute"));
       }
 
       const d = disputeRes.data;
@@ -961,12 +962,14 @@ export function BountyDetail({
       setStatus("COMPLETED");
       setSecondsLeft(0);
       setFeedback(
-        `Dispute resolved and escrow settled on Devnet (${sig.slice(0, 8)}…).`,
+        t("bountyDetail.feedbackDisputeResolved", {
+          sig: sig.slice(0, 8),
+        }),
       );
       router.refresh();
     } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : "Failed to resolve dispute.",
+        err instanceof Error ? err.message : t("bountyDetail.errResolveFailed"),
       );
     } finally {
       setBusy(false);
@@ -991,21 +994,35 @@ export function BountyDetail({
 
   const facts: {
     icon: LucideIcon;
-    label: string;
+    labelKey: string;
     value: string;
-    hint?: string;
+    hintKey?: string;
+    hintParams?: Record<string, string>;
     strong?: boolean;
   }[] = [
     {
       icon: Coins,
-      label: "Reward in escrow",
+      labelKey: "bounties.rewardInEscrow",
       value: `${bounty.amount} SOL`,
-      hint: `≈ $${usd} USD`,
+      hintKey: "bountyDetail.factUsdApprox",
+      hintParams: { usd },
       strong: true,
     },
-    { icon: Clock3, label: "Time left", value: bounty.deadline },
-    { icon: ShieldCheck, label: "Approval", value: bounty.approval },
-    { icon: Layers, label: "Space", value: bounty.category },
+    {
+      icon: Clock3,
+      labelKey: "bountyDetail.factTimeLeft",
+      value: bounty.deadline,
+    },
+    {
+      icon: ShieldCheck,
+      labelKey: "bountyDetail.factApproval",
+      value: bounty.approval,
+    },
+    {
+      icon: Layers,
+      labelKey: "bountyDetail.factSpace",
+      value: bounty.category,
+    },
   ];
 
   const criteriaLines = chainRecord?.spec_payload?.criteria
@@ -1052,7 +1069,7 @@ export function BountyDetail({
             onClick={() =>
               void ensureWallet().catch((e) =>
                 setErrorMessage(
-                  e instanceof Error ? e.message : "Wallet error",
+                  e instanceof Error ? e.message : t("bountyDetail.errWalletError"),
                 ),
               )
             }
@@ -1062,7 +1079,7 @@ export function BountyDetail({
             <span className="hidden sm:inline">
               {walletPair
                 ? shortKey(walletPair.account.address)
-                : "Connect wallet"}
+                : t("wallet.connectWallet")}
             </span>
           </button>
         }
@@ -1076,7 +1093,7 @@ export function BountyDetail({
           <ArrowLeft size={16} aria-hidden="true" /> {t("reputation.allBounties")}
         </Link>
 
-        {/* Título */}
+        {/* Title */}
         <div className="pb-6 pt-3 sm:pt-5">
           <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
             <StatusBadge status={status} />
@@ -1099,37 +1116,43 @@ export function BountyDetail({
           )}
         </div>
 
-        {/* Datos clave */}
+        {/* Key facts */}
         <dl className="m-0 grid grid-cols-1 divide-y divide-line border-y border-line sm:grid-cols-2 sm:gap-x-6 sm:divide-y-0 lg:grid-cols-4 lg:gap-x-0 lg:divide-x">
-          {facts.map(({ icon: Icon, label, value, hint, strong }) => (
-            <div
-              key={label}
-              className="flex items-start gap-3 py-4 lg:px-5 lg:first:pl-0"
-            >
-              <span
-                aria-hidden="true"
-                className="grid size-9 shrink-0 place-items-center rounded-md bg-[#eaf3e4] text-[#3f7a2a]"
+          {facts.map(
+            ({ icon: Icon, labelKey, value, hintKey, hintParams, strong }) => (
+              <div
+                key={labelKey}
+                className="flex items-start gap-3 py-4 lg:px-5 lg:first:pl-0"
               >
-                <Icon size={17} />
-              </span>
-              <div className="min-w-0">
-                <dt className="text-xs text-[#6b7066]">{label}</dt>
-                <dd
-                  className={`m-0 mt-0.5 wrap-break-word text-[#171a15] ${
-                    strong
-                      ? "text-lg font-semibold tracking-[-0.02em]"
-                      : "text-sm font-medium"
-                  }`}
+                <span
+                  aria-hidden="true"
+                  className="grid size-9 shrink-0 place-items-center rounded-md bg-[#eaf3e4] text-[#3f7a2a]"
                 >
-                  {value}
-                </dd>
-                {hint && <dd className="m-0 text-xs text-[#6b7066]">{hint}</dd>}
+                  <Icon size={17} />
+                </span>
+                <div className="min-w-0">
+                  <dt className="text-xs text-[#6b7066]">{t(labelKey)}</dt>
+                  <dd
+                    className={`m-0 mt-0.5 wrap-break-word text-[#171a15] ${
+                      strong
+                        ? "text-lg font-semibold tracking-[-0.02em]"
+                        : "text-sm font-medium"
+                    }`}
+                  >
+                    {value}
+                  </dd>
+                  {hintKey && (
+                    <dd className="m-0 text-xs text-[#6b7066]">
+                      {t(hintKey, hintParams)}
+                    </dd>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            ),
+          )}
         </dl>
 
-        {/* Progreso */}
+        {/* Progress */}
         <section
           className={`${CARD} my-6 sm:my-7`}
           aria-labelledby="status-title"
@@ -1200,7 +1223,9 @@ export function BountyDetail({
               <strong className="font-mono text-[#171a15]" aria-live="polite">
                 {formatCountdown(secondsLeft)}
               </strong>
-              <span className="text-[#6b7066]">remaining</span>
+              <span className="text-[#6b7066]">
+                {t("bountyDetail.countdownRemaining")}
+              </span>
             </div>
           )}
 
@@ -1211,10 +1236,10 @@ export function BountyDetail({
               <StatusBadge status={status} />
               <span>
                 {status === "EXPIRED"
-                  ? "This bounty is expired or cancelled."
+                  ? t("bountyDetail.statusExpiredMsg")
                   : status === "REJECTED"
-                    ? "The reviewer declined this delivery."
-                    : "A bonded dispute resolution is in progress."}
+                    ? t("bountyDetail.statusRejectedMsg")
+                    : t("bountyDetail.statusDisputedMsg")}
               </span>
             </div>
           )}
@@ -1222,17 +1247,17 @@ export function BountyDetail({
 
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,0.8fr)]">
           <div className="flex min-w-0 flex-col gap-6">
-            {/* Acciones */}
+            {/* Actions */}
             <section className={CARD} aria-labelledby="action-title">
               <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <h2
                   id="action-title"
                   className="m-0 text-lg font-semibold text-[#171a15]"
                 >
-                  Bounty actions
+                  {t("bountyDetail.actionsTitle")}
                 </h2>
                 <label className="flex flex-col gap-1.5 text-xs text-[#6b7066] sm:items-end">
-                  Acting as
+                  {t("bountyDetail.actingAs")}
                   <select
                     className="h-11 w-full rounded-md border border-[#cfd5c9] bg-white px-3 text-base text-[#171a15] focus:border-[#171a15] focus:outline-none focus:ring-2 focus:ring-lime/40 sm:w-auto sm:text-sm"
                     value={role}
@@ -1240,10 +1265,18 @@ export function BountyDetail({
                       setRole(event.target.value as ActiveRole)
                     }
                   >
-                    <option value="contributor">Contributor</option>
-                    <option value="reviewer">Authorized reviewer</option>
-                    <option value="public">Any wallet</option>
-                    <option value="sponsor">Sponsor</option>
+                    <option value="contributor">
+                      {t("bountyDetail.roleContributor")}
+                    </option>
+                    <option value="reviewer">
+                      {t("bountyDetail.roleReviewer")}
+                    </option>
+                    <option value="public">
+                      {t("bountyDetail.rolePublic")}
+                    </option>
+                    <option value="sponsor">
+                      {t("bountyDetail.roleSponsor")}
+                    </option>
                   </select>
                 </label>
               </div>
@@ -1256,33 +1289,32 @@ export function BountyDetail({
                   >
                     <div>
                       <h3 className="m-0 text-sm font-semibold text-[#171a15]">
-                        Submit your work
+                        {t("bountyDetail.submitTitle")}
                       </h3>
                       <p className="m-0 mt-1 text-[13px] leading-6 text-[#5f645b]">
-                        Share a public link and a short note. Your delivery hash
-                        will be signed on Solana Devnet.
+                        {t("bountyDetail.submitBody")}
                       </p>
                     </div>
                     <label className="flex w-full flex-col gap-1.5 text-xs font-medium text-[#3d4439]">
-                      Work link
+                      {t("bountyDetail.workLinkLabel")}
                       <input
                         className={`${INPUT} h-11`}
                         required
                         type="url"
                         value={workUrl}
                         onChange={(event) => setWorkUrl(event.target.value)}
-                        placeholder="https://github.com/..."
+                        placeholder={t("bountyDetail.workLinkPlaceholder")}
                       />
                     </label>
                     <label className="flex w-full flex-col gap-1.5 text-xs font-medium text-[#3d4439]">
-                      Evidence or notes
+                      {t("bountyDetail.evidenceLabel")}
                       <textarea
                         className={`${INPUT} resize-y py-2.5`}
                         required
                         rows={4}
                         value={evidence}
                         onChange={(event) => setEvidence(event.target.value)}
-                        placeholder="Summarize the changes and how to verify them"
+                        placeholder={t("bountyDetail.evidencePlaceholder")}
                       />
                     </label>
                     <button
@@ -1295,7 +1327,9 @@ export function BountyDetail({
                       ) : (
                         <Send size={16} aria-hidden="true" />
                       )}
-                      {busy ? "Signing on Devnet..." : "Sign & submit work"}
+                      {busy
+                        ? t("bountyDetail.signingOnDevnet")
+                        : t("bountyDetail.signAndSubmitWork")}
                     </button>
                   </form>
                 )}
@@ -1303,11 +1337,10 @@ export function BountyDetail({
               {status === "OPEN" && role === "sponsor" && (
                 <div className="flex flex-col items-stretch gap-3 sm:items-start">
                   <h3 className="m-0 text-sm font-semibold text-[#171a15]">
-                    Cancel open bounty
+                    {t("bountyDetail.cancelTitle")}
                   </h3>
                   <p className="m-0 text-[13px] leading-6 text-[#5f645b]">
-                    Since no work has been submitted yet, you can cancel this
-                    bounty and recover the escrowed SOL.
+                    {t("bountyDetail.cancelBody")}
                   </p>
                   <button
                     type="button"
@@ -1320,7 +1353,7 @@ export function BountyDetail({
                     ) : (
                       <Undo2 size={16} aria-hidden="true" />
                     )}
-                    Cancel bounty & reclaim SOL
+                    {t("bountyDetail.cancelButton")}
                   </button>
                 </div>
               )}
@@ -1328,16 +1361,16 @@ export function BountyDetail({
               {status === "SUBMITTED" && role === "reviewer" && (
                 <div className="flex flex-col items-stretch gap-3 sm:items-start">
                   <h3 className="m-0 text-sm font-semibold text-[#171a15]">
-                    Review the delivery
+                    {t("bountyDetail.reviewTitle")}
                   </h3>
                   <p className="m-0 text-[13px] leading-6 text-[#5f645b]">
-                    Verify the submitted work before signing. Reaching quorum
-                    opens the optimistic review window.
+                    {t("bountyDetail.reviewBody")}
                   </p>
                   {connectedPubkey && !isAuthorizedReviewer && (
                     <p className="m-0 w-full border border-[#e3b9b2] bg-[#fbece9] p-2.5 text-xs text-[#a24132]">
-                      Connected wallet ({shortKey(connectedPubkey)}) is not in
-                      this workspace&apos;s authorized reviewers list.
+                      {t("bountyDetail.notAuthorizedReviewer", {
+                        wallet: shortKey(connectedPubkey),
+                      })}
                     </p>
                   )}
                   {workUrl && (
@@ -1347,7 +1380,8 @@ export function BountyDetail({
                       rel="noreferrer"
                       className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2f5d1c] underline"
                     >
-                      Open submitted work URL <ExternalLink size={13} />
+                      {t("bountyDetail.openSubmittedWork")}{" "}
+                      <ExternalLink size={13} />
                     </a>
                   )}
                   {evidence && (
@@ -1358,7 +1392,7 @@ export function BountyDetail({
                   {deliveryHash && (
                     <div className="flex w-full flex-col gap-1 border border-line bg-soft p-3">
                       <span className="text-xs text-[#6b7066]">
-                        Delivery hash
+                        {t("bountyDetail.deliveryHash")}
                       </span>
                       <code className="break-all font-mono text-xs text-[#171a15]">
                         {deliveryHash}
@@ -1377,7 +1411,7 @@ export function BountyDetail({
                       ) : (
                         <Check size={16} aria-hidden="true" />
                       )}
-                      Approve delivery
+                      {t("bountyDetail.approveDelivery")}
                     </button>
                     <button
                       type="button"
@@ -1386,7 +1420,7 @@ export function BountyDetail({
                       onClick={() => void handleReview("reject")}
                     >
                       <CircleX size={16} aria-hidden="true" />
-                      Reject delivery
+                      {t("bountyDetail.rejectDelivery")}
                     </button>
                   </div>
                 </div>
@@ -1396,11 +1430,10 @@ export function BountyDetail({
                 (secondsLeft === 0 || windowEndedOnChain) && (
                   <div className="flex flex-col items-stretch gap-3 sm:items-start">
                     <h3 className="m-0 text-sm font-semibold text-[#171a15]">
-                      Review window complete
+                      {t("bountyDetail.reviewCompleteTitle")}
                     </h3>
                     <p className="m-0 text-[13px] leading-6 text-[#5f645b]">
-                      Anyone can finalize the bounty on Devnet and release the
-                      escrowed reward to the contributor.
+                      {t("bountyDetail.reviewCompleteBody")}
                     </p>
                     <button
                       type="button"
@@ -1413,7 +1446,7 @@ export function BountyDetail({
                       ) : (
                         <HandCoins size={16} aria-hidden="true" />
                       )}
-                      Finalize and release payment
+                      {t("bountyDetail.finalizeButton")}
                     </button>
                   </div>
                 )}
@@ -1421,11 +1454,10 @@ export function BountyDetail({
               {status === "EXPIRED" && role === "sponsor" && (
                 <div className="flex flex-col items-stretch gap-3 sm:items-start">
                   <h3 className="m-0 text-sm font-semibold text-[#171a15]">
-                    Reclaim expired escrow
+                    {t("bountyDetail.reclaimTitle")}
                   </h3>
                   <p className="m-0 text-[13px] leading-6 text-[#5f645b]">
-                    Reclaim the locked funds after the bounty deadline has
-                    passed.
+                    {t("bountyDetail.reclaimBody")}
                   </p>
                   <button
                     type="button"
@@ -1434,7 +1466,7 @@ export function BountyDetail({
                     onClick={() => void handleCancelOrReclaim("reclaim")}
                   >
                     <Undo2 size={16} aria-hidden="true" />
-                    Reclaim expired funds
+                    {t("bountyDetail.reclaimButton")}
                   </button>
                 </div>
               )}
@@ -1449,10 +1481,10 @@ export function BountyDetail({
                   </span>
                   <div>
                     <h3 className="m-0 text-sm font-semibold text-[#171a15]">
-                      Bounty completed
+                      {t("bountyDetail.completedTitle")}
                     </h3>
                     <p className="m-0 mt-0.5 text-xs text-[#3f6f2a]">
-                      Escrow has been settled on Solana Devnet.
+                      {t("bountyDetail.completedBody")}
                     </p>
                   </div>
                 </div>
@@ -1475,12 +1507,12 @@ export function BountyDetail({
                     className="text-[#3f7a2a]"
                   />
                   <p className="m-0 text-[13px] font-medium text-[#171a15]">
-                    No action is available for this role and status.
+                    {t("bountyDetail.noActionTitle")}
                   </p>
                   <span>
                     {status === "PRE_APPROVED" && secondsLeft > 0
-                      ? "Wait for the optimistic challenge window to finish, or open a bonded dispute below."
-                      : "Switch roles above or wait for the current stage window to complete."}
+                      ? t("bountyDetail.noActionChallengeWait")
+                      : t("bountyDetail.noActionSwitchRole")}
                   </span>
                 </div>
               )}
@@ -1504,7 +1536,7 @@ export function BountyDetail({
               )}
             </section>
 
-            {/* Disputas */}
+            {/* Disputes */}
             {showDisputeSection && (
               <section
                 className={`${CARD} flex flex-col gap-5`}
@@ -1523,12 +1555,14 @@ export function BountyDetail({
                         id="dispute-title"
                         className="m-0 text-lg font-semibold text-[#171a15]"
                       >
-                        Bonded Arbitration
+                        {t("bountyDetail.disputeTitle")}
                       </h2>
                       <p className="m-0 text-xs text-[#6b7066]">
                         {disputePda
-                          ? `Dispute PDA: ${shortKey(disputePda)}`
-                          : "3-arbiter quorum resolution on Solana Devnet"}
+                          ? t("bountyDetail.disputePdaLabel", {
+                              pda: shortKey(disputePda),
+                            })
+                          : t("bountyDetail.disputeSubtitle")}
                       </p>
                     </div>
                   </div>
@@ -1539,7 +1573,7 @@ export function BountyDetail({
                   )}
                 </div>
 
-                {/* Paso 1: Abrir disputa cuando está REJECTED o PRE_APPROVED en ventana */}
+                {/* Step 1: open dispute when REJECTED or PRE_APPROVED in window */}
                 {!disputeAccount && canOpenDispute && (
                   <form
                     className="flex flex-col items-stretch gap-4 sm:items-start"
@@ -1547,55 +1581,55 @@ export function BountyDetail({
                   >
                     <p className="m-0 text-[13px] leading-6 text-[#5f645b]">
                       {status === "REJECTED"
-                        ? "Challenge the rejection by posting a challenge bond and nominating 3 independent arbiters."
-                        : "Challenge this pre-approval before the optimistic window closes."}
+                        ? t("bountyDetail.challengeRejectedBody")
+                        : t("bountyDetail.challengePreApprovedBody")}
                     </p>
 
                     <label className="flex w-full flex-col gap-1.5 text-xs font-medium text-[#3d4439]">
-                      Supporting link (optional)
+                      {t("bountyDetail.challengeLinkLabel")}
                       <input
                         className={`${INPUT} h-11`}
                         type="url"
                         value={challengeUrl}
                         onChange={(e) => setChallengeUrl(e.target.value)}
-                        placeholder="https://github.com/..."
+                        placeholder={t("bountyDetail.workLinkPlaceholder")}
                       />
                     </label>
 
                     <label className="flex w-full flex-col gap-1.5 text-xs font-medium text-[#3d4439]">
-                      Challenge rationale & evidence
+                      {t("bountyDetail.challengeNotesLabel")}
                       <textarea
                         className={`${INPUT} resize-y py-2.5`}
                         required
                         rows={3}
                         value={challengeNotes}
                         onChange={(e) => setChallengeNotes(e.target.value)}
-                        placeholder="Explain why the acceptance criteria were or were not met"
+                        placeholder={t("bountyDetail.challengeNotesPlaceholder")}
                       />
                     </label>
 
                     <div className="flex w-full flex-col gap-2">
                       <span className="text-xs font-medium text-[#3d4439]">
-                        Arbiter panel (3 unique public Solana addresses)
+                        {t("bountyDetail.arbiterPanelLabel")}
                       </span>
                       <input
                         className={`${INPUT} h-11 font-mono`}
                         required
-                        placeholder="Arbiter 1 pubkey"
+                        placeholder={t("bountyDetail.arbiter1Placeholder")}
                         value={arbiter1}
                         onChange={(e) => setArbiter1(e.target.value)}
                       />
                       <input
                         className={`${INPUT} h-11 font-mono`}
                         required
-                        placeholder="Arbiter 2 pubkey"
+                        placeholder={t("bountyDetail.arbiter2Placeholder")}
                         value={arbiter2}
                         onChange={(e) => setArbiter2(e.target.value)}
                       />
                       <input
                         className={`${INPUT} h-11 font-mono`}
                         required
-                        placeholder="Arbiter 3 pubkey"
+                        placeholder={t("bountyDetail.arbiter3Placeholder")}
                         value={arbiter3}
                         onChange={(e) => setArbiter3(e.target.value)}
                       />
@@ -1611,39 +1645,49 @@ export function BountyDetail({
                       ) : (
                         <Gavel size={16} aria-hidden="true" />
                       )}
-                      {busy ? "Opening dispute..." : "Post bond & open dispute"}
+                      {busy
+                        ? t("bountyDetail.openingDispute")
+                        : t("bountyDetail.postBondOpenDispute")}
                     </button>
                   </form>
                 )}
 
-                {/* Paso 2: Disputa activa on-chain */}
+                {/* Step 2: active dispute on-chain */}
                 {disputeAccount && (
                   <div className="flex flex-col gap-5">
                     <dl className="m-0 grid grid-cols-1 gap-3 border-y border-line py-4 text-xs sm:grid-cols-3">
                       <div>
-                        <dt className="text-[#6b7066]">Challenger</dt>
+                        <dt className="text-[#6b7066]">
+                          {t("bountyDetail.challengerLabel")}
+                        </dt>
                         <dd className="m-0 mt-1 font-mono font-medium text-[#171a15]">
                           {shortKey(String(disputeAccount.challenger))}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-[#6b7066]">Respondent</dt>
+                        <dt className="text-[#6b7066]">
+                          {t("bountyDetail.respondentLabel")}
+                        </dt>
                         <dd className="m-0 mt-1 font-mono font-medium text-[#171a15]">
                           {shortKey(String(disputeAccount.respondent))}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-[#6b7066]">Arbiter votes</dt>
+                        <dt className="text-[#6b7066]">
+                          {t("bountyDetail.arbiterVotesLabel")}
+                        </dt>
                         <dd className="m-0 mt-1 font-semibold text-[#171a15]">
-                          Challenger {disputeAccount.votesForChallenger} :{" "}
-                          {disputeAccount.votesForRespondent} Respondent
+                          {t("bountyDetail.arbiterVotesValue", {
+                            challenger: String(disputeAccount.votesForChallenger),
+                            respondent: String(disputeAccount.votesForRespondent),
+                          })}
                         </dd>
                       </div>
                     </dl>
 
                     <div className="flex flex-col gap-1.5 text-xs">
                       <span className="font-medium text-[#3d4439]">
-                        Assigned arbiters
+                        {t("bountyDetail.assignedArbitersLabel")}
                       </span>
                       <div className="flex flex-wrap gap-2">
                         {disputeAccount.arbiters.map((arb, i) => (
@@ -1657,7 +1701,7 @@ export function BountyDetail({
                       </div>
                     </div>
 
-                    {/* Defensa del Respondent */}
+                    {/* Respondent defense */}
                     {disputeAccount.status === "Open" &&
                       !disputeAccount.defenseEvidenceHash && (
                         <form
@@ -1665,19 +1709,21 @@ export function BountyDetail({
                           onSubmit={handleSubmitDefense}
                         >
                           <h3 className="m-0 text-sm font-semibold text-[#171a15]">
-                            Submit respondent defense
+                            {t("bountyDetail.defenseTitle")}
                           </h3>
                           <p className="m-0 text-xs text-[#5f645b]">
-                            The respondent (
-                            {shortKey(String(disputeAccount.respondent))}) can
-                            match the bond and submit counter-evidence.
+                            {t("bountyDetail.defenseBody", {
+                              wallet: shortKey(
+                                String(disputeAccount.respondent),
+                              ),
+                            })}
                           </p>
                           <input
                             className={`${INPUT} h-11`}
                             type="url"
                             value={defenseUrl}
                             onChange={(e) => setDefenseUrl(e.target.value)}
-                            placeholder="Defense reference URL (optional)"
+                            placeholder={t("bountyDetail.defenseUrlPlaceholder")}
                           />
                           <textarea
                             className={`${INPUT} resize-y py-2.5`}
@@ -1685,7 +1731,7 @@ export function BountyDetail({
                             rows={3}
                             value={defenseNotes}
                             onChange={(e) => setDefenseNotes(e.target.value)}
-                            placeholder="Present your defense evidence for the arbiters"
+                            placeholder={t("bountyDetail.defenseNotesPlaceholder")}
                           />
                           <button
                             type="submit"
@@ -1700,21 +1746,21 @@ export function BountyDetail({
                             ) : (
                               <ShieldCheck size={16} aria-hidden="true" />
                             )}
-                            Post defense bond & submit
+                            {t("bountyDetail.postDefenseButton")}
                           </button>
                         </form>
                       )}
 
-                    {/* Votación de Árbitros */}
+                    {/* Arbiter voting */}
                     {disputeAccount.status === "Open" && (
                       <div className="flex flex-col items-stretch gap-3 border-t border-line pt-4 sm:items-start">
                         <h3 className="m-0 text-sm font-semibold text-[#171a15]">
-                          Arbiter voting
+                          {t("bountyDetail.votingTitle")}
                         </h3>
                         <p className="m-0 text-xs text-[#5f645b]">
                           {isArbiter
-                            ? "Your connected wallet is on the arbiter panel. Cast your binding vote:"
-                            : "Connect an assigned arbiter wallet to vote on this dispute."}
+                            ? t("bountyDetail.votingIsArbiter")
+                            : t("bountyDetail.votingConnectArbiter")}
                         </p>
                         <div className="flex w-full flex-col gap-3 sm:flex-row">
                           <button
@@ -1723,7 +1769,7 @@ export function BountyDetail({
                             className={BTN_PRIMARY}
                             onClick={() => void handleVoteDispute("Challenger")}
                           >
-                            Vote for Challenger
+                            {t("bountyDetail.voteChallenger")}
                           </button>
                           <button
                             type="button"
@@ -1731,21 +1777,20 @@ export function BountyDetail({
                             className={BTN_DANGER}
                             onClick={() => void handleVoteDispute("Respondent")}
                           >
-                            Vote for Respondent
+                            {t("bountyDetail.voteRespondent")}
                           </button>
                         </div>
                       </div>
                     )}
 
-                    {/* Resolución final y liquidación */}
+                    {/* Final resolution and settlement */}
                     {status === "DISPUTED" && canResolveDispute && (
                       <div className="flex flex-col items-stretch gap-3 border-t border-line pt-4 sm:items-start">
                         <h3 className="m-0 text-sm font-semibold text-[#171a15]">
-                          Settle dispute on-chain
+                          {t("bountyDetail.resolveTitle")}
                         </h3>
                         <p className="m-0 text-xs text-[#5f645b]">
-                          Quorum or deadline reached. Execute final settlement to
-                          distribute escrow, bonds, and arbiter rewards.
+                          {t("bountyDetail.resolveBody")}
                         </p>
                         <button
                           type="button"
@@ -1758,7 +1803,7 @@ export function BountyDetail({
                           ) : (
                             <HandCoins size={16} aria-hidden="true" />
                           )}
-                          Resolve & settle dispute
+                          {t("bountyDetail.resolveButton")}
                         </button>
                       </div>
                     )}
@@ -1768,7 +1813,7 @@ export function BountyDetail({
             )}
           </div>
 
-          {/* Especificación */}
+          {/* Specification */}
           <aside className={CARD}>
             <h2 className="m-0 mb-4 flex items-center gap-2 text-base font-semibold text-[#171a15]">
               <FileText
@@ -1776,17 +1821,21 @@ export function BountyDetail({
                 aria-hidden="true"
                 className="text-[#3f7a2a]"
               />
-              Specification
+              {t("bountyDetail.specificationTitle")}
             </h2>
             <dl className="m-0 divide-y divide-line text-[13px]">
               <div className="flex items-start justify-between gap-4 py-3">
-                <dt className="shrink-0 text-[#6b7066]">Due date</dt>
+                <dt className="shrink-0 text-[#6b7066]">
+                  {t("bountyDetail.dueDate")}
+                </dt>
                 <dd className="m-0 min-w-0 wrap-break-word text-right font-medium text-[#171a15]">
                   {bounty.posted}
                 </dd>
               </div>
               <div className="flex flex-col gap-2 py-3">
-                <dt className="text-[#6b7066]">Specification hash</dt>
+                <dt className="text-[#6b7066]">
+                  {t("bountyDetail.specificationHash")}
+                </dt>
                 <dd className="m-0 flex items-start gap-2">
                   <code className="min-w-0 flex-1 break-all font-mono text-xs text-[#171a15]">
                     {bounty.hash}
@@ -1794,7 +1843,7 @@ export function BountyDetail({
                   <button
                     type="button"
                     onClick={() => void copySpecHash()}
-                    aria-label="Copy specification hash"
+                    aria-label={t("bountyDetail.copySpecHashAria")}
                     className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-md border border-[#cfd5c9] bg-white text-[#41463d] transition-colors hover:border-[#171a15] hover:bg-[#f1f3ee] focus-visible:outline-2 focus-visible:outline-lime"
                   >
                     {hashCopied ? (
@@ -1812,7 +1861,7 @@ export function BountyDetail({
                   href={`/profile/${encodeURIComponent(chainRecord.creator_pubkey)}`}
                   className="inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold text-[#2f5d1c] underline-offset-4 hover:underline"
                 >
-                  View sponsor reputation
+                  {t("bountyDetail.viewSponsorReputation")}
                   <ExternalLink size={13} aria-hidden="true" />
                 </Link>
               )}
@@ -1821,7 +1870,7 @@ export function BountyDetail({
                   href={`/profile/${encodeURIComponent(onChainClaimant)}`}
                   className="inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold text-[#2f5d1c] underline-offset-4 hover:underline"
                 >
-                  View contributor reputation
+                  {t("bountyDetail.viewContributorReputation")}
                   <ExternalLink size={13} aria-hidden="true" />
                 </Link>
               )}

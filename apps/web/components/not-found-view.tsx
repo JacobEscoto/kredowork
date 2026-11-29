@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
-import Brand from "@/components/brand";
+import Footer from "@/components/footer";
 import { useTranslation } from "@/components/language-provider";
 import SiteHeader from "@/components/site-header";
 import { PAGE_MAIN } from "@/lib/ui";
@@ -44,10 +44,10 @@ export default function NotFoundView() {
         </div>
       </section>
 
-      <footer className="flex items-center justify-between gap-5 py-4.25 border-t border-line text-[#858a80] text-[9px] max-[760px]:flex-wrap max-[760px]:[&>span]:w-full">
-        <Brand compact variant="footer" />
-        <span>{t("common.builtForMaintainers")}</span>
-      </footer>
+      <Footer
+        content={<span>{t("common.builtForMaintainers")}</span>}
+        className="py-4.25 border-t border-line text-[#858a80] text-[9px] max-[760px]:flex-wrap"
+      />
     </main>
   );
 }

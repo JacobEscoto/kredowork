@@ -171,7 +171,7 @@ export function ReputationProfile({
         const payload = (await res.json().catch(() => ({}))) as {
           error?: string;
         };
-        throw new Error(payload.error || "Could not save profile.");
+        throw new Error(payload.error || t("account.saveError"));
       }
 
       await supabaseBrowser.auth.refreshSession().catch(() => undefined);
@@ -183,12 +183,12 @@ export function ReputationProfile({
         setPreviewUrl(null);
       }
       setEditing(false);
-      setFeedback({ type: "success", text: "Profile updated." });
+      setFeedback({ type: "success", text: t("account.savedSuccess") });
       router.refresh();
     } catch (err) {
       setFeedback({
         type: "error",
-        text: err instanceof Error ? err.message : "Could not save profile.",
+        text: err instanceof Error ? err.message : t("account.saveError"),
       });
     } finally {
       setSaving(false);
@@ -207,11 +207,11 @@ export function ReputationProfile({
 
   const hasActivity = Boolean(
     profile &&
-    (profile.bounties_completed ||
-      profile.bounties_failed ||
-      profile.reviews_completed ||
-      profile.arbitrations_cast ||
-      Number(profile.total_earned_lamports ?? 0) > 0),
+      (profile.bounties_completed ||
+        profile.bounties_failed ||
+        profile.reviews_completed ||
+        profile.arbitrations_cast ||
+        Number(profile.total_earned_lamports ?? 0) > 0),
   );
 
   const shownAvatar = previewUrl ?? avatarUrl;
@@ -318,7 +318,7 @@ export function ReputationProfile({
           </p>
         )}
 
-        {/* Formulario inline de edición para el dueño de la wallet */}
+        {/* Inline edit form for wallet owner */}
         {isOwner && editing && (
           <form
             onSubmit={(e) => void handleSaveProfile(e)}
@@ -442,8 +442,10 @@ export function ReputationProfile({
                     (profile?.arbitrations_cast ?? 0)}
                 </strong>
                 <small className="text-[11px] text-[#8a8e85]">
-                  {profile?.reviews_completed ?? 0} reviews ·{" "}
-                  {profile?.arbitrations_cast ?? 0} arbitrations
+                  {t("reputation.reviewsAndArbitrations", {
+                    reviews: profile?.reviews_completed ?? 0,
+                    arbitrations: profile?.arbitrations_cast ?? 0,
+                  })}
                 </small>
               </article>
             </div>
@@ -476,7 +478,7 @@ export function ReputationProfile({
               href="/bounties"
               className="mt-2 inline-flex min-h-10.5 items-center gap-2 bg-[#171a15] px-4 text-xs text-white no-underline transition-colors duration-180 hover:bg-[#30372c]"
             >
-              Explore open bounties <ArrowUpRight size={15} />
+              {t("reputation.exploreOpenBounties")} <ArrowUpRight size={15} />
             </Link>
           </section>
         )}

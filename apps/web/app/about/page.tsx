@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight, ShieldCheck, Clock, Scale, Gavel } from "lucide-react";
-import Brand from "@/components/brand";
+import Footer from "@/components/footer";
 import SiteHeader from "@/components/site-header";
 import { useTranslation } from "@/components/language-provider";
 import { PAGE_MAIN } from "@/lib/ui";
@@ -192,18 +192,21 @@ export default function AboutPage() {
         </Link>
       </section>
 
-      {/* Footer */}
-      <footer className="flex flex-col items-start gap-3 py-5 text-xs text-[#6b7066] md:flex-row md:items-center md:justify-between md:gap-5">
-        <Brand compact variant="footer" />
-        <span>{t("common.openCoordination")}</span>
-        <span className="m-0">
-          {t("common.builtOnSolana")}{" "}
-          <span aria-hidden="true" className="px-0.75 text-[#a6aca0]">
-            ·
-          </span>{" "}
-          Devnet
-        </span>
-      </footer>
+      <Footer
+        content={
+          <>
+            <span>{t("common.openCoordination")}</span>
+            <span className="m-0">
+              {t("common.builtOnSolana")}{" "}
+              <span aria-hidden="true" className="px-0.75 text-[#a6aca0]">
+                ·
+              </span>{" "}
+              Devnet
+            </span>
+          </>
+        }
+        className="py-5 text-xs text-[#6b7066] md:flex-row md:items-center md:gap-5"
+      />
     </main>
   );
 }
