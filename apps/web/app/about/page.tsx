@@ -61,7 +61,7 @@ export default function AboutPage() {
 
       {/* Hero */}
       <section className="max-w-270 border-b border-line pb-12 pt-[clamp(3rem,8vw,6.5rem)] md:pb-16">
-        <h1 className="m-0 max-w-225 text-[clamp(2.5rem,8vw,5.125rem)] font-semibold leading-none tracking-[-0.06em] text-[#171a15]">
+        <h1 className="m-0 max-w-225 text-[clamp(2.5rem,8vw,5.125rem)] font-semibold font-headings leading-none tracking-[-0.06em] text-[#171a15]">
           {t("about.clearerWay")}
           <br />
           {t("about.toBuild")}{" "}
@@ -90,7 +90,7 @@ export default function AboutPage() {
                 0{index + 1}
               </span>
               <div className="pt-1.5 md:max-w-75 md:pt-4.25">
-                <h2 className="m-0 text-base leading-snug tracking-[-0.02em] text-[#171a15]">
+                <h2 className="m-0 text-base leading-snug tracking-[-0.02em] text-[#171a15] font-headings">
                   {title}
                 </h2>
                 <p className="mt-2 text-[13px] leading-6 text-[#5f645b]">
@@ -111,7 +111,7 @@ export default function AboutPage() {
           <span className="mb-3.5 flex items-center gap-2.5 text-xs text-[#5f645b]">
             {t("about.guaranteesKicker")}
           </span>
-          <h2 className="m-0 max-w-95 text-[clamp(1.75rem,3vw,2.25rem)] leading-[1.12] tracking-[-0.04em] text-[#171a15]">
+          <h2 className="m-0 max-w-95 text-[clamp(1.75rem,3vw,2.25rem)] leading-[1.12] tracking-[-0.04em] text-[#171a15] font-headings">
             {t("about.guaranteesTitle")}
           </h2>
           <p className="mt-3.75 max-w-90 text-[13px] leading-6 text-[#5f645b]">
@@ -131,7 +131,7 @@ export default function AboutPage() {
               >
                 <Icon size={17} />
               </div>
-              <h3 className="mb-1.25 mt-0.5 text-sm font-semibold leading-snug text-[#171a15]">
+              <h3 className="mb-1.25 mt-0.5 text-sm font-semibold leading-snug text-[#171a15] font-headings">
                 {title}
               </h3>
               <p className="col-start-2 m-0 text-xs leading-relaxed text-[#5f645b]">
@@ -151,7 +151,7 @@ export default function AboutPage() {
           <span className="mb-3.5 flex items-center gap-2.5 text-xs text-[#5f645b]">
             {t("about.flowKicker")}
           </span>
-          <h2 className="m-0 max-w-95 text-[clamp(1.75rem,3vw,2.25rem)] leading-[1.12] tracking-[-0.04em] text-[#171a15]">
+          <h2 className="m-0 max-w-95 text-[clamp(1.75rem,3vw,2.25rem)] leading-[1.12] tracking-[-0.04em] text-[#171a15] font-headings">
             {t("about.flowTitle")}
           </h2>
         </div>
@@ -177,7 +177,7 @@ export default function AboutPage() {
           <span className="text-xs tracking-[0.04em] text-[#6b7066]">
             {t("about.calloutLabel")}
           </span>
-          <h2 className="mb-0 mt-2 max-w-125 text-[clamp(1.3rem,3vw,1.5rem)] leading-tight tracking-[-0.03em] text-[#171a15]">
+          <h2 className="mb-0 mt-2 max-w-125 text-[clamp(1.3rem,3vw,1.5rem)] leading-tight tracking-[-0.03em] text-[#171a15] font-headings">
             {t("about.calloutTitle1")}
             <br />
             {t("about.calloutTitle2")}

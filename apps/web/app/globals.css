@@ -22,9 +22,10 @@
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-soft: var(--soft);
-  --font-syne: "Syne", ui-sans-serif, system-ui, sans-serif;
-  --font-martian: "Martian Mono", ui-monospace, SFMono-Regular, monospace;
-  --font-sans: Arial, Helvetica, sans-serif;
+  --font-headings:
+    "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Azeret Mono", ui-monospace, SFMono-Regular, monospace;
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -54,7 +55,7 @@
   h4,
   h5,
   h6 {
-    font-family: var(--font-syne);
+    font-family: var(--font-headings);
     font-weight: 700;
     letter-spacing: -0.02em;
   }
@@ -62,8 +63,16 @@
   .mono,
   code,
   pre,
-  .font-martian {
-    font-family: var(--font-martian);
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+
+  .font-headings {
+    font-family: var(--font-headings);
+  }
+
+  .font-sans {
+    font-family: var(--font-sans);
   }
 
   button,

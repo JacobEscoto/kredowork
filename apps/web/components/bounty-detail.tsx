@@ -1101,7 +1101,7 @@ export function BountyDetail({
               {chainRecord?.bounty_pda ?? bounty.id}
             </span>
           </div>
-          <h1 className="m-0 max-w-170 text-[clamp(1.75rem,5vw,2.5rem)] font-semibold leading-[1.1] tracking-[-0.045em] text-[#171a15]">
+          <h1 className="m-0 max-w-170 text-[clamp(1.75rem,5vw,2.5rem)] font-semibold font-headings leading-[1.1] tracking-[-0.045em] text-[#171a15]">
             {bounty.title}
           </h1>
           <p className="mb-0 mt-3 max-w-155 text-sm leading-7 text-[#5f645b] sm:text-[15px]">
@@ -1159,7 +1159,7 @@ export function BountyDetail({
         >
           <h2
             id="status-title"
-            className="m-0 mb-6 text-lg font-semibold text-[#171a15]"
+            className="m-0 mb-6 text-lg font-semibold font-headings text-[#171a15]"
           >
             {t("bounties.statusTitle")}
           </h2>
@@ -1252,7 +1252,7 @@ export function BountyDetail({
               <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <h2
                   id="action-title"
-                  className="m-0 text-lg font-semibold text-[#171a15]"
+                  className="m-0 text-lg font-semibold font-headings text-[#171a15]"
                 >
                   {t("bountyDetail.actionsTitle")}
                 </h2>
@@ -1288,7 +1288,7 @@ export function BountyDetail({
                     onSubmit={submitWork}
                   >
                     <div>
-                      <h3 className="m-0 text-sm font-semibold text-[#171a15]">
+                      <h3 className="m-0 text-sm font-semibold font-headings text-[#171a15]">
                         {t("bountyDetail.submitTitle")}
                       </h3>
                       <p className="m-0 mt-1 text-[13px] leading-6 text-[#5f645b]">
@@ -1336,7 +1336,7 @@ export function BountyDetail({
 
               {status === "OPEN" && role === "sponsor" && (
                 <div className="flex flex-col items-stretch gap-3 sm:items-start">
-                  <h3 className="m-0 text-sm font-semibold text-[#171a15]">
+                  <h3 className="m-0 text-sm font-semibold font-headings text-[#171a15]">
                     {t("bountyDetail.cancelTitle")}
                   </h3>
                   <p className="m-0 text-[13px] leading-6 text-[#5f645b]">
@@ -1360,7 +1360,7 @@ export function BountyDetail({
 
               {status === "SUBMITTED" && role === "reviewer" && (
                 <div className="flex flex-col items-stretch gap-3 sm:items-start">
-                  <h3 className="m-0 text-sm font-semibold text-[#171a15]">
+                  <h3 className="m-0 text-sm font-semibold font-headings text-[#171a15]">
                     {t("bountyDetail.reviewTitle")}
                   </h3>
                   <p className="m-0 text-[13px] leading-6 text-[#5f645b]">
@@ -1429,7 +1429,7 @@ export function BountyDetail({
               {status === "PRE_APPROVED" &&
                 (secondsLeft === 0 || windowEndedOnChain) && (
                   <div className="flex flex-col items-stretch gap-3 sm:items-start">
-                    <h3 className="m-0 text-sm font-semibold text-[#171a15]">
+                    <h3 className="m-0 text-sm font-semibold font-headings text-[#171a15]">
                       {t("bountyDetail.reviewCompleteTitle")}
                     </h3>
                     <p className="m-0 text-[13px] leading-6 text-[#5f645b]">
@@ -1453,7 +1453,7 @@ export function BountyDetail({
 
               {status === "EXPIRED" && role === "sponsor" && (
                 <div className="flex flex-col items-stretch gap-3 sm:items-start">
-                  <h3 className="m-0 text-sm font-semibold text-[#171a15]">
+                  <h3 className="m-0 text-sm font-semibold font-headings text-[#171a15]">
                     {t("bountyDetail.reclaimTitle")}
                   </h3>
                   <p className="m-0 text-[13px] leading-6 text-[#5f645b]">
@@ -1480,7 +1480,7 @@ export function BountyDetail({
                     <Check size={18} />
                   </span>
                   <div>
-                    <h3 className="m-0 text-sm font-semibold text-[#171a15]">
+                    <h3 className="m-0 text-sm font-semibold font-headings text-[#171a15]">
                       {t("bountyDetail.completedTitle")}
                     </h3>
                     <p className="m-0 mt-0.5 text-xs text-[#3f6f2a]">
@@ -1553,7 +1553,7 @@ export function BountyDetail({
                     <div>
                       <h2
                         id="dispute-title"
-                        className="m-0 text-lg font-semibold text-[#171a15]"
+                        className="m-0 text-lg font-semibold font-headings text-[#171a15]"
                       >
                         {t("bountyDetail.disputeTitle")}
                       </h2>
@@ -1708,7 +1708,7 @@ export function BountyDetail({
                           className="flex flex-col items-stretch gap-3 border-t border-line pt-4 sm:items-start"
                           onSubmit={handleSubmitDefense}
                         >
-                          <h3 className="m-0 text-sm font-semibold text-[#171a15]">
+                          <h3 className="m-0 text-sm font-semibold font-headings text-[#171a15]">
                             {t("bountyDetail.defenseTitle")}
                           </h3>
                           <p className="m-0 text-xs text-[#5f645b]">
@@ -1754,7 +1754,7 @@ export function BountyDetail({
                     {/* Arbiter voting */}
                     {disputeAccount.status === "Open" && (
                       <div className="flex flex-col items-stretch gap-3 border-t border-line pt-4 sm:items-start">
-                        <h3 className="m-0 text-sm font-semibold text-[#171a15]">
+                        <h3 className="m-0 text-sm font-semibold font-headings text-[#171a15]">
                           {t("bountyDetail.votingTitle")}
                         </h3>
                         <p className="m-0 text-xs text-[#5f645b]">
@@ -1786,7 +1786,7 @@ export function BountyDetail({
                     {/* Final resolution and settlement */}
                     {status === "DISPUTED" && canResolveDispute && (
                       <div className="flex flex-col items-stretch gap-3 border-t border-line pt-4 sm:items-start">
-                        <h3 className="m-0 text-sm font-semibold text-[#171a15]">
+                        <h3 className="m-0 text-sm font-semibold font-headings text-[#171a15]">
                           {t("bountyDetail.resolveTitle")}
                         </h3>
                         <p className="m-0 text-xs text-[#5f645b]">
@@ -1815,7 +1815,7 @@ export function BountyDetail({
 
           {/* Specification */}
           <aside className={CARD}>
-            <h2 className="m-0 mb-4 flex items-center gap-2 text-base font-semibold text-[#171a15]">
+            <h2 className="m-0 mb-4 flex items-center gap-2 text-base font-semibold font-headings text-[#171a15]">
               <FileText
                 size={17}
                 aria-hidden="true"

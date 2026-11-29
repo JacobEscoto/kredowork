@@ -11,23 +11,23 @@ const PROFILE_META: Record<
   string,
   {
     title: (wallet: string) => string;
-    description: (wallet: string) => string;
+    description: () => string;
   }
 > = {
   en: {
     title: (wallet) => `${wallet.slice(0, 6)}…${wallet.slice(-4)} | Profile`,
-    description: (wallet) =>
-      `View the on-chain reputation and delivery history of Solana wallet ${wallet}. Completed bounties, earnings, reviews, and arbitrations on KredoWork Devnet.`,
+    description: () =>
+      "On-chain reputation and delivery history for this Solana wallet on KredoWork Devnet.",
   },
   es: {
     title: (wallet) => `${wallet.slice(0, 6)}…${wallet.slice(-4)} | Perfil`,
-    description: (wallet) =>
-      `Consulta el historial on-chain y la reputación de la wallet de Solana ${wallet}. Tareas completadas, ganancias, revisiones y arbitrajes en KredoWork Devnet.`,
+    description: () =>
+      "Reputación on-chain y entrega de esta wallet de Solana en KredoWork Devnet.",
   },
   fr: {
     title: (wallet) => `${wallet.slice(0, 6)}…${wallet.slice(-4)} | Profil`,
-    description: (wallet) =>
-      `Consultez l'historique on-chain et la réputation du wallet Solana ${wallet}. Missions terminées, gains, revues et arbitrages sur KredoWork Devnet.`,
+    description: () =>
+      "Réputation on-chain et historique de livraison de ce wallet Solana sur Devnet.",
   },
 };
 
@@ -61,7 +61,7 @@ export async function generateMetadata({
 
   return {
     title: meta.title(short),
-    description: meta.description(wallet),
+    description: meta.description(),
     alternates: {
       canonical: `/profile/${wallet}`,
       languages: Object.fromEntries(
@@ -70,7 +70,7 @@ export async function generateMetadata({
     },
     openGraph: {
       title: meta.title(short),
-      description: meta.description(wallet),
+      description: meta.description(),
       type: "profile",
       url: `/profile/${wallet}`,
       locale: ogLocale,
@@ -87,7 +87,7 @@ export async function generateMetadata({
     twitter: {
       card: "summary_large_image",
       title: meta.title(short),
-      description: meta.description(wallet),
+      description: meta.description(),
       images: ["/opengraph-image.png"],
     },
     robots: { index: true, follow: true },

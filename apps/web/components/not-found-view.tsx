@@ -15,7 +15,7 @@ export default function NotFoundView() {
       <SiteHeader />
 
       <section className="mx-auto w-full max-w-170 flex-1 flex-col items-start justify-center py-12 sm:py-18">
-        <h1 className="m-0 text-[#171a15] text-[clamp(48px,6.5vw,76px)] leading-[0.98] tracking-[-4px] font-semibold max-[460px]:text-[46px] max-[460px]:tracking-[-2.8px]">
+        <h1 className="m-0 text-[#171a15] text-[clamp(48px,6.5vw,76px)] leading-[0.98] tracking-[-4px] font-semibold font-headings max-[460px]:text-[46px] max-[460px]:tracking-[-2.8px]">
           {t("notFound.titleLine1")}
           <br />
           {t("notFound.titleLine2")}

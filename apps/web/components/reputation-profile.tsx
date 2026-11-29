@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useState } from "react";
 import SiteHeader from "@/components/site-header";
 import {
@@ -72,6 +73,23 @@ export function ReputationProfile({
   return (
     <main className={PAGE_MAIN}>
       <SiteHeader />
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Person",
+            name: headingName || wallet,
+            identifier: wallet,
+            url: `/profile/${wallet}`,
+            ...(shownAvatar ? { image: shownAvatar } : {}),
+            ...(githubUsername
+              ? { sameAs: `https://github.com/${githubUsername}` }
+              : {}),
+          }),
+        }}
+      />
       <div className="mx-auto w-full max-w-230 flex-1 py-10 sm:py-12">
         <Link
           href="/bounties"
@@ -82,14 +100,16 @@ export function ReputationProfile({
 
         <section className="flex flex-wrap items-start gap-5 border-b border-line py-8">
           {/* Profile picture at the left side */}
-          <div className="inline-flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#e6e9e3] bg-[#f8f9f7] text-[#3d4538] mt-0.5">
+          <div className="inline-flex size-16 shrink-0 relative items-center justify-center overflow-hidden rounded-full border border-[#e6e9e3] bg-[#f8f9f7] text-[#3d4538] mt-0.5">
             {shownAvatar ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <Image
                 src={shownAvatar}
                 alt=""
                 referrerPolicy="no-referrer"
-                className="block size-full object-cover"
+                fill
+                sizes="(max-width: 64px) 64px, 120px"
+                className="object-cover"
+                priority
               />
             ) : (
               <CircleUserRound size={32} />
@@ -99,7 +119,7 @@ export function ReputationProfile({
           <div className="min-w-0 flex-1">
             {/* Name and GitHub on the same line */}
             <div className="flex flex-wrap items-center gap-2 mb-1">
-              <h1 className="m-0 text-[28px] font-semibold tracking-[-1.2px] text-[#171a15]">
+              <h1 className="m-0 text-[28px] font-semibold font-headings tracking-[-1.2px] text-[#171a15]">
                 {headingName}
               </h1>
               {githubUsername && (
@@ -180,7 +200,7 @@ export function ReputationProfile({
             </div>
             <section className="flex flex-col items-start gap-4 py-8">
               <div>
-                <h2 className="m-0 mt-1 text-xl font-semibold tracking-[-0.5px] text-[#171a15]">
+                <h2 className="m-0 mt-1 text-xl font-semibold font-headings tracking-[-0.5px] text-[#171a15]">
                   {t("reputation.workThatSpeaksForItself")}
                 </h2>
               </div>
@@ -197,7 +217,7 @@ export function ReputationProfile({
           </>
         ) : (
           <section className="flex flex-col items-start gap-3 py-12">
-            <h2 className="m-0 text-lg font-semibold text-[#171a15]">
+            <h2 className="m-0 text-lg font-semibold font-headings text-[#171a15]">
               {t("reputation.noActivityYet")}
             </h2>
             <p className="m-0 max-w-115 text-xs leading-relaxed text-[#646a60]">

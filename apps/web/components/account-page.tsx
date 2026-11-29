@@ -238,7 +238,7 @@ export default function AccountPage() {
       <SiteHeader />
 
       <section className="mx-auto flex w-full max-w-160 flex-1 flex-col py-10 sm:py-14 lg:py-16">
-        <h1 className="m-0 text-[clamp(2.5rem,8vw,4rem)] font-semibold leading-none tracking-[-0.055em] text-[#171a15]">
+        <h1 className="m-0 text-[clamp(2.5rem,8vw,4rem)] font-semibold font-headings leading-none tracking-[-0.055em] text-[#171a15]">
           {t("account.profile")} {t("account.toKredoWork")}
         </h1>
         <p className="mb-7 mt-4 text-sm leading-7 text-[#676c63]">

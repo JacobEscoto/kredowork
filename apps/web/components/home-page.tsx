@@ -91,7 +91,7 @@ export default function HomePage({
       {/* Hero */}
       <section className="grid min-h-138.75 grid-cols-[minmax(0,1.1fr)_minmax(350px,0.9fr)] items-center gap-12.5 border-b border-line pb-14.5 pt-10.5 max-[1050px]:gap-7 max-[840px]:grid-cols-1 max-[840px]:gap-8 max-[840px]:pb-8.5 max-[840px]:pt-12.5">
         <div className="max-w-152.5">
-          <h1 className="m-0 text-[clamp(48px,6.2vw,78px)] font-semibold leading-[0.99] tracking-[-5.5px] text-[#171a15] max-[1050px]:text-[clamp(50px,6vw,68px)] max-[840px]:text-[clamp(48px,10vw,68px)] max-[840px]:tracking-[-3.7px] max-[460px]:text-[44px] max-[460px]:tracking-[-2.8px]">
+          <h1 className="m-0 text-[clamp(48px,6.2vw,78px)] font-semibold font-headings leading-[0.99] tracking-[-5.5px] text-[#171a15] max-[1050px]:text-[clamp(50px,6vw,68px)] max-[840px]:text-[clamp(48px,10vw,68px)] max-[840px]:tracking-[-3.7px] max-[460px]:text-[44px] max-[460px]:tracking-[-2.8px]">
             {t("home.workOpen")}
             <br />
             {t("home.deserves")}{" "}
@@ -208,7 +208,7 @@ export default function HomePage({
             <span className="font-mono text-xs uppercase tracking-wider text-[#3f6f2a]">
               {t("home.howItWorksKicker")}
             </span>
-            <h2 className="m-0 mt-2 text-[clamp(1.75rem,3.5vw,2.35rem)] font-semibold leading-[1.1] tracking-[-0.04em] text-[#171a15]">
+            <h2 className="m-0 mt-2 text-[clamp(1.75rem,3.5vw,2.35rem)] font-semibold font-headings leading-[1.1] tracking-[-0.04em] text-[#171a15]">
               {t("home.deterministicTitle")}
             </h2>
           </div>
@@ -235,7 +235,7 @@ export default function HomePage({
                     {step}
                   </span>
                 </div>
-                <h3 className="m-0 text-[15px] font-semibold text-[#171a15]">
+                <h3 className="m-0 text-[15px] font-semibold font-headings text-[#171a15]">
                   {t(titleKey)}
                 </h3>
                 <p className="m-0 mt-2 text-xs leading-6 text-[#63685f]">
@@ -255,7 +255,7 @@ export default function HomePage({
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eef8e9] px-2.5 py-0.5 text-[11px] font-medium text-[#3f6f2a]">
                 <Gavel size={13} /> {t("home.gameTheoryBadge")}
               </span>
-              <h3 className="m-0 mt-4 text-xl font-semibold tracking-[-0.03em] text-[#171a15]">
+              <h3 className="m-0 mt-4 text-xl font-semibold font-headings tracking-[-0.03em] text-[#171a15]">
                 {t("home.bondedArbitrationTitle")}
               </h3>
               <p className="m-0 mt-2.5 text-[13px] leading-6 text-[#63685f]">
@@ -292,7 +292,7 @@ export default function HomePage({
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[#d5dacf] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#242820]">
                 <Scale size={13} /> {t("home.verifiableBadge")}
               </span>
-              <h3 className="m-0 mt-4 text-xl font-semibold tracking-[-0.03em] text-[#171a15]">
+              <h3 className="m-0 mt-4 text-xl font-semibold font-headings tracking-[-0.03em] text-[#171a15]">
                 {t("home.builtOnSolanaAnchorTitle")}
               </h3>
               <p className="m-0 mt-2.5 text-[13px] leading-6 text-[#63685f]">

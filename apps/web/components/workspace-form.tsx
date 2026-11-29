@@ -43,7 +43,7 @@ function SectionTitle({
       >
         <Icon size={16} />
       </span>
-      <h2 className="m-0 text-base font-semibold text-[#171a15]">{children}</h2>
+      <h2 className="m-0 text-base font-semibold font-headings text-[#171a15]">{children}</h2>
     </div>
   );
 }
@@ -203,7 +203,7 @@ export function WorkspaceForm() {
         <section className="w-full max-w-155" aria-labelledby="workspace-title">
           <h1
             id="workspace-title"
-            className="m-0 text-[clamp(2.5rem,7vw,3.75rem)] font-semibold leading-none tracking-[-0.055em] text-[#171a15]"
+            className="m-0 text-[clamp(2.5rem,7vw,3.75rem)] font-semibold font-headings leading-none tracking-[-0.055em] text-[#171a15]"
           >
             {t("workspace.createTitle")}
             <br />
@@ -370,7 +370,7 @@ export function WorkspaceForm() {
               <div className="grid place-items-center w-9 h-9 rounded-full bg-[#f0f5ec] text-[#528d3a] font-bold">
                 ✓
               </div>
-              <h2 className="m-0 text-xl font-semibold text-[#171a15]">
+              <h2 className="m-0 text-xl font-semibold font-headings text-[#171a15]">
                 {t("workspace.reviewYourWorkspace")}
               </h2>
               <p className="m-0 text-xs text-muted">
@@ -438,7 +438,7 @@ export function WorkspaceForm() {
           )}
         </section>
         <aside className="flex flex-col gap-5 border border-line bg-soft p-5 sm:p-7 lg:sticky lg:top-6">
-          <h2 className="m-0 text-2xl font-semibold tracking-[-0.04em] leading-tight text-[#171a15]">
+          <h2 className="m-0 text-2xl font-semibold font-headings tracking-[-0.04em] leading-tight text-[#171a15]">
             {t("workspace.sharedPlace")}
           </h2>
           <p className="m-0 text-xs text-[#646a60] leading-relaxed">

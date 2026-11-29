@@ -93,7 +93,7 @@ function SectionTitle({
       >
         <Icon size={16} />
       </span>
-      <h2 className="m-0 text-base font-semibold text-[#171a15]">{children}</h2>
+      <h2 className="m-0 text-base font-semibold font-headings text-[#171a15]">{children}</h2>
     </div>
   );
 }
@@ -283,7 +283,7 @@ export function NewBountyForm({
         >
           <h1
             id="bounty-create-title"
-            className="m-0 text-[clamp(2.5rem,7vw,3.75rem)] font-semibold leading-none tracking-[-0.055em] text-[#171a15]"
+            className="m-0 text-[clamp(2.5rem,7vw,3.75rem)] font-semibold font-headings leading-none tracking-[-0.055em] text-[#171a15]"
           >
             {t("bounties.createTitle")}
             <br />
@@ -296,7 +296,7 @@ export function NewBountyForm({
 
           {workspaces.length === 0 ? (
             <div className="flex flex-col items-start gap-4 border border-[#e4c5a3] bg-[#fffaf4] p-6">
-              <h2 className="m-0 text-base font-semibold text-[#171a15]">
+              <h2 className="m-0 text-base font-semibold font-headings text-[#171a15]">
                 {t("bounties.noWorkspacesTitle")}
               </h2>
               <p className="m-0 text-[13px] leading-6 text-[#59442f]">
@@ -452,7 +452,7 @@ export function NewBountyForm({
                 <ShieldCheck size={20} />
               </div>
               <div>
-                <h2 className="m-0 text-xl font-semibold text-[#171a15]">
+                <h2 className="m-0 text-xl font-semibold font-headings text-[#171a15]">
                   {t("bounties.reviewBeforeSigning")}
                 </h2>
                 <p className="m-0 mt-1 text-[13px] text-[#5f645b]">
@@ -553,7 +553,7 @@ export function NewBountyForm({
 
         {/* Panel lateral */}
         <aside className="flex flex-col gap-5 border border-line bg-soft p-5 sm:p-7 lg:sticky lg:top-6">
-          <h2 className="m-0 text-2xl font-semibold leading-tight tracking-[-0.04em] text-[#171a15]">
+          <h2 className="m-0 text-2xl font-semibold font-headings leading-tight tracking-[-0.04em] text-[#171a15]">
             {t("bounties.verifiableTitle")}
           </h2>
           <p className="m-0 text-[13px] leading-6 text-[#5f645b]">

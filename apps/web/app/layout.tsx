@@ -1,5 +1,6 @@
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import "./globals.css";
 import { LanguageProvider } from "@/components/language-provider";
 import { siteUrl } from "@/lib/site-url";
@@ -7,6 +8,33 @@ import { siteUrl } from "@/lib/site-url";
 const siteTitle = "KredoWork — Trabajo abierto, recompensas verificables";
 const siteDescription =
   "KredoWork conecta equipos de infraestructura de Solana con contribuidores mediante tareas con alcance claro, revisión comunitaria y recompensas verificables.";
+
+const schibstedGroteskSans = localFont({
+  src: "./fonts/SchibstedGrotesk/SchibstedGrotesk-VariableFont_wght.woff2",
+  weight: "400 700",
+  style: "normal",
+  display: "swap",
+  variable: "--font-headings",
+  preload: true,
+});
+
+const plusJakartaSans = localFont({
+  src: "./fonts/PlusJakartaSans/PlusJakartaSans-VariableFont_wght.woff2",
+  weight: "400 600 700",
+  style: "normal",
+  display: "swap",
+  variable: "--font-sans",
+  preload: true,
+});
+
+const azeretMono = localFont({
+  src: "./fonts/AzeretMono/AzeretMono-VariableFont_wght.woff2",
+  weight: "400 600 700",
+  style: "normal",
+  display: "swap",
+  variable: "--font-mono",
+  preload: true,
+});
 
 export const metadata: Metadata = {
   metadataBase: siteUrl,
@@ -66,18 +94,10 @@ export default function RootLayout({
   return (
     <html lang="es" suppressHydrationWarning>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap"
-          rel="stylesheet"
-        />
       </head>
-      <body className="antialiased">
+      <body
+        className={`${schibstedGroteskSans.className} ${plusJakartaSans.className} ${azeretMono.className} antialiased`}
+      >
         <LanguageProvider>{children}</LanguageProvider>
         {process.env.NODE_ENV === "production" && <Analytics />}
       </body>

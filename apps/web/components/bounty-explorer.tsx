@@ -113,7 +113,7 @@ export default function BountyExplorer({ bounties }: { bounties: Bounty[] }) {
         className="flex flex-col gap-8 border-b border-line py-10 sm:py-14 lg:flex-row lg:items-end lg:justify-between lg:gap-12 lg:py-16"
       >
         <div className="max-w-147.5">
-          <h1 className="m-0 text-[clamp(2.5rem,7vw,3.875rem)] font-semibold leading-[1.04] tracking-[-0.06em] text-[#171a15]">
+          <h1 className="m-0 text-[clamp(2.5rem,7vw,3.875rem)] font-semibold font-headings leading-[1.04] tracking-[-0.06em] text-[#171a15]">
             {t("home.workOpen")}
             <br />
             {t("home.deserves")}{" "}
@@ -159,7 +159,7 @@ export default function BountyExplorer({ bounties }: { bounties: Bounty[] }) {
       <section id="bounties" className="flex-1 py-10 sm:py-12">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <div>
-            <h2 className="m-0 text-[clamp(1.6rem,4vw,1.8rem)] font-semibold tracking-[-0.04em] text-[#171a15]">
+            <h2 className="m-0 text-[clamp(1.6rem,4vw,1.8rem)] font-semibold font-headings tracking-[-0.04em] text-[#171a15]">
               {t("bounties.title")}
             </h2>
           </div>
@@ -299,7 +299,7 @@ export default function BountyExplorer({ bounties }: { bounties: Bounty[] }) {
                         {bounty.id}
                       </span>
                     </div>
-                    <h3 className="m-0 mt-2 text-base font-semibold leading-snug tracking-[-0.01em] text-[#171a15]">
+                    <h3 className="m-0 mt-2 text-base font-semibold font-headings leading-snug tracking-[-0.01em] text-[#171a15]">
                       <Link
                         href={`/bounties/${encodeURIComponent(bounty.id)}`}
                         aria-label={t("bounties.viewBounty", {
@@ -409,7 +409,7 @@ export default function BountyExplorer({ bounties }: { bounties: Bounty[] }) {
               >
                 {query ? <SearchX size={20} /> : <Inbox size={20} />}
               </span>
-              <h3 className="mb-0 mt-3 text-base font-semibold text-[#171a15]">
+              <h3 className="mb-0 mt-3 text-base font-semibold font-headings text-[#171a15]">
                 {query
                   ? t("bounties.emptyTitleQuery")
                   : t("bounties.emptyNone", {
