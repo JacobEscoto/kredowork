@@ -28,15 +28,9 @@ function isActive(pathname: string, href: string) {
 
 type SiteHeaderProps = {
   actions?: ReactNode;
-  connectedWalletAddress?: string | null;
-  accountWalletVerified?: boolean;
 };
 
-export default function SiteHeader({
-  actions,
-  connectedWalletAddress,
-  accountWalletVerified = false,
-}: SiteHeaderProps) {
+export default function SiteHeader({ actions }: SiteHeaderProps) {
   const { translate: t } = useTranslation();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -83,8 +77,8 @@ export default function SiteHeader({
         <div className="hidden items-center gap-3 md:flex">
           {actions}
           <AuthNav />
-          <LanguageDropdown />
         </div>
+        <LanguageDropdown />
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
@@ -123,15 +117,8 @@ export default function SiteHeader({
             })}
           </div>
           <div className="mt-3 flex flex-col gap-3 border-t border-line pt-3">
-            <AuthNav
-              variant="menu"
-              connectedWalletAddress={connectedWalletAddress}
-              accountWalletVerified={accountWalletVerified}
-            />
+            <AuthNav variant="menu" />
             {actions && <div className="border-t border-line pt-3">{actions}</div>}
-            <div className="flex justify-end">
-              <LanguageDropdown />
-            </div>
           </div>
         </nav>
       )}
