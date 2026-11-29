@@ -217,7 +217,7 @@ export async function POST(request: Request) {
 
     userId = user.id;
 
-    // Persistir wallet_address también en user_metadata de Supabase Auth
+    // Persist wallet_address also in Supabase Auth user_metadata
     await supabaseAdmin.auth.admin.updateUserById(userId, {
       user_metadata: {
         ...(user.user_metadata ?? {}),

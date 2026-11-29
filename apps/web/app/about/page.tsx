@@ -46,9 +46,9 @@ export default function AboutPage() {
     t("about.flowItem4"),
   ];
 
-  // Conector entre pasos: vertical en móvil, horizontal desde md.
-  // Cada paso dibuja el suyo hacia el siguiente, así nunca se solapa
-  // con los círculos ni sobrepasa el último paso.
+  // Connector between steps: vertical on mobile, horizontal from md.
+  // Each step draws its own towards the next, so it never overlaps
+  // with the circles nor exceeds the last step.
   const connector =
     "after:absolute after:content-[''] after:bg-[#d3dacd] " +
     "after:left-4.25 after:top-11 after:bottom-2 after:w-px " +
@@ -102,7 +102,7 @@ export default function AboutPage() {
         })}
       </ol>
 
-      {/* Garantías */}
+      {/* Guarantees */}
       <section
         aria-label={t("about.guaranteesKicker")}
         className="grid grid-cols-1 gap-8 border-b border-line py-12 lg:grid-cols-[minmax(220px,0.8fr)_minmax(0,1.2fr)] lg:gap-[clamp(2rem,6vw,5.25rem)] lg:py-17"
@@ -142,7 +142,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Flujo */}
+      {/* Flow */}
       <section
         aria-label={t("about.flowKicker")}
         className="grid grid-cols-1 gap-8 border-b border-line py-12 lg:grid-cols-[minmax(220px,0.8fr)_minmax(0,1.2fr)] lg:gap-[clamp(2rem,6vw,5.25rem)] lg:py-17"

@@ -44,9 +44,9 @@ export default function RegisterPage() {
       {/* Header */}
       <SiteHeader />
 
-      {/* Contenido */}
+      {/* Content */}
       <section className="mx-auto grid w-full max-w-120 flex-1 grid-cols-1 content-center gap-8 py-10 md:gap-10 md:py-14 lg:max-w-237.5 lg:grid-cols-[minmax(0,1fr)_minmax(360px,440px)] lg:items-center lg:gap-16 lg:py-21 xl:gap-22.5">
-        {/* Texto de bienvenida */}
+        {/* Welcome text */}
         <div className="max-w-112.5">
           <h1 className="m-0 text-[clamp(2.5rem,9vw,3.875rem)] font-semibold leading-[1.02] tracking-[-0.06em] text-[#171a15]">
             {t("register.enter")}
@@ -61,7 +61,7 @@ export default function RegisterPage() {
           </div>
         </div>
 
-        {/* Tarjeta de registro */}
+        {/* Registration card */}
         <div className="w-full border border-[#e6e9e3] bg-white p-5 shadow-[0_16px_45px_#171a1508] sm:p-6 lg:p-7.5">
           <h2 className="m-0 text-xl tracking-[-0.035em]">
             {t("register.createAccount")}

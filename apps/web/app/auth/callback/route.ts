@@ -101,7 +101,7 @@ export async function GET(request: Request) {
     );
   }
 
-  // Conserva lo que el usuario ya personalizó; GitHub solo rellena huecos.
+  // Preserves what the user already customized; GitHub only fills in the gaps.
   const { data: existingProfile } = await supabaseAdmin
     .from("users")
     .select("display_name, avatar_url")

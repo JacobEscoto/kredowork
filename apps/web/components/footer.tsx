@@ -5,34 +5,34 @@ import Brand from "@/components/brand";
 import { useTranslation } from "@/components/language-provider";
 
 /**
- * Enlace de navegación que se renderiza dentro del pie de página.
+ * Navigation link rendered inside the footer.
  */
 export type FooterLink = {
   href: string;
-  /** Clave de traducción (p. ej. "nav.about"). */
+  /** Translation key (e.g. "nav.about"). */
   labelKey: string;
 };
 
 export type FooterProps = {
-  /** Enlaces de navegación del pie de página (se renderizan dentro de <nav>). */
+  /** Footer navigation links (rendered inside <nav>). */
   links?: FooterLink[];
-  /** Nodos adicionales renderizados junto a la marca (textos, spans, etc.). */
+  /** Additional nodes rendered alongside the brand (texts, spans, etc.). */
   content?: React.ReactNode;
-  /** Identificador opcional del elemento <footer>. */
+  /** Optional id for the <footer> element. */
   id?: string;
-  /** Clases de Tailwind adicionales aplicadas sobre la estructura base. */
+  /** Additional Tailwind classes applied on top of the base structure. */
   className?: string;
 };
 
 /**
- * Pie de página centralizado de KredoWork.
+ * Centralized KredoWork footer.
  *
- * Concentra en un solo lugar la estructura repetida de todos los footers
- * (marca, aria-label, comportamiento responsivo y enlaces) para que cada
- * página solo tenga que pasarle su propio contenido y clases de estilo.
+ * Concentrates in one place the repeated structure of all footers
+ * (brand, aria-label, responsive behavior and links) so each page
+ * only has to pass its own content and style classes.
  *
- * Soporta los idiomas configurados en `lib/translations` (`en`, `es`, `fr`)
- * a través del contexto de idioma.
+ * Supports the languages configured in `lib/translations` (`en`, `es`, `fr`)
+ * through the language context.
  */
 export default function Footer({
   links,

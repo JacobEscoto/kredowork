@@ -79,7 +79,7 @@ export async function PATCH(request: Request) {
     );
   }
 
-  // Mantiene sincronizado el nombre/avatar que lee la barra de navegación.
+  // Keeps name/avatar in sync that the navbar reads.
   const { error: metaError } = await supabaseAdmin.auth.admin.updateUserById(
     user.id,
     {
