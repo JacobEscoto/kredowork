@@ -280,9 +280,21 @@ export default function WalletConnect({
                     : t("register.connectWallet")}
               </strong>
               <span>
-                {connected
-                  ? `${shortAddress} · ${t("common.solanaDevnet")}${balance === null ? "" : ` · ${balance.toFixed(3)} SOL`}`
-                  : t("register.solanaDevnet")}
+                {connected ? (
+                  <>
+                    {shortAddress} · {t("common.solanaDevnet")}
+                    {balance === null ? "" : (
+                      <>
+                        {" · "}
+                        <span className="tabular-nums">
+                          {balance.toFixed(3)} SOL
+                        </span>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  t("register.solanaDevnet")
+                )}
               </span>
             </span>
             {wallets.length > 1 && !connected && (

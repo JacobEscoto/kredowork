@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
+import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import {
   BountyDetail,
@@ -10,6 +12,35 @@ import { getBountyById } from "@/lib/bounties";
 export const dynamic = "force-dynamic";
 
 type BountyPageProps = { params: Promise<{ id: string }> };
+
+async function hasVerifiedAccountWallet(): Promise<boolean> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key =
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) return false;
+
+  try {
+    const cookieStore = await cookies();
+    const supabase = createServerClient(url, key, {
+      cookies: { getAll: () => cookieStore.getAll() },
+    });
+    const { data: authData } = await supabase.auth.getUser();
+    const userId = authData.user?.id;
+    if (!userId) return false;
+
+    const { data: identity } = await supabase
+      .from("user_identities")
+      .select("provider_subject")
+      .eq("user_id", userId)
+      .eq("provider", "solana_wallet")
+      .maybeSingle();
+
+    return Boolean(identity?.provider_subject);
+  } catch {
+    return false;
+  }
+}
 
 async function getBountyChainRecord(
   id: string,
@@ -70,10 +101,17 @@ export async function generateMetadata({
 
 export default async function BountyDetailPage({ params }: BountyPageProps) {
   const { id } = await params;
-  const [bounty, chainRecord] = await Promise.all([
+  const [bounty, chainRecord, accountWalletVerified] = await Promise.all([
     getBountyById(id),
     getBountyChainRecord(id),
+    hasVerifiedAccountWallet(),
   ]);
   if (!bounty) notFound();
-  return <BountyDetail bounty={bounty} chainRecord={chainRecord} />;
+  return (
+    <BountyDetail
+      bounty={bounty}
+      chainRecord={chainRecord}
+      accountWalletVerified={accountWalletVerified}
+    />
+  );
 }

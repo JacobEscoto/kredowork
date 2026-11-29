@@ -17,6 +17,8 @@ export const fr = {
     builtForMaintainers:
       "Conçu pour les builders et les équipes qui publient du logiciel open source.",
     brandHome: "Accueil KredoWork",
+    loadingTasks: "Chargement des tâches",
+    loadingProfile: "Chargement du profil",
   },
   languages: {
     english: "Anglais",

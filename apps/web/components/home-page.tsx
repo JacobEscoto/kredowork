@@ -145,7 +145,7 @@ export default function HomePage({
           <span className="font-mono text-[11px] uppercase tracking-wider text-[#6b7066]">
             {t("home.guaranteeCustodyLabel")}
           </span>
-          <strong className="mt-1.5 block text-xl font-semibold tracking-[-0.03em] text-[#171a15]">
+          <strong className="mt-1.5 block text-xl font-semibold tabular-nums tracking-[-0.03em] text-[#171a15]">
             {t("home.guaranteeCustodyTitle")}
           </strong>
           <p className="m-0 mt-1 text-xs leading-relaxed text-[#63685f]">
@@ -157,7 +157,7 @@ export default function HomePage({
           <span className="font-mono text-[11px] uppercase tracking-wider text-[#6b7066]">
             {t("home.guaranteeDisputeLabel")}
           </span>
-          <strong className="mt-1.5 block text-xl font-semibold tracking-[-0.03em] text-[#171a15]">
+          <strong className="mt-1.5 block text-xl font-semibold tabular-nums tracking-[-0.03em] text-[#171a15]">
             {t("home.guaranteeDisputeTitle")}
           </strong>
           <p className="m-0 mt-1 text-xs leading-relaxed text-[#63685f]">
@@ -169,7 +169,7 @@ export default function HomePage({
           <span className="font-mono text-[11px] uppercase tracking-wider text-[#6b7066]">
             {t("home.guaranteeActivityLabel")}
           </span>
-          <strong className="mt-1.5 block text-xl font-semibold tracking-[-0.03em] text-[#171a15]">
+          <strong className="mt-1.5 block text-xl font-semibold tabular-nums tracking-[-0.03em] text-[#171a15]">
             {stats
               ? t("home.guaranteeActivityLiveTitle", {
                   open: stats.openCount,
@@ -177,7 +177,7 @@ export default function HomePage({
                 })
               : t("home.guaranteeActivityFallbackTitle")}
           </strong>
-          <p className="m-0 mt-1 text-xs leading-relaxed text-[#63685f]">
+          <p className="m-0 mt-1 text-xs leading-relaxed tabular-nums text-[#63685f]">
             {stats
               ? t("home.guaranteeActivityLiveBody", {
                   sol: stats.totalSolLocked.toLocaleString("en-US", {
@@ -192,7 +192,7 @@ export default function HomePage({
           <span className="font-mono text-[11px] uppercase tracking-wider text-[#6b7066]">
             {t("home.guaranteeIdentityLabel")}
           </span>
-          <strong className="mt-1.5 block text-xl font-semibold tracking-[-0.03em] text-[#171a15]">
+          <strong className="mt-1.5 block text-xl font-semibold tabular-nums tracking-[-0.03em] text-[#171a15]">
             {t("home.guaranteeIdentityTitle")}
           </strong>
           <p className="m-0 mt-1 text-xs leading-relaxed text-[#63685f]">

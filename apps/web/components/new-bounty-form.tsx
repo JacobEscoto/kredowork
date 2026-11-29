@@ -70,7 +70,7 @@ function Field({
       {children}
       {(hint || counter) && (
         <span className="flex justify-between gap-3 text-xs font-normal text-[#6b7066]">
-          <span>{hint}</span>
+          <span className="tabular-nums">{hint}</span>
           {counter && <span className="tabular-nums">{counter}</span>}
         </span>
       )}
@@ -409,7 +409,7 @@ export function NewBountyForm({
                 >
                   <div className="flex h-11 items-center gap-2 rounded-md border border-[#cfd5c9] bg-white px-3 focus-within:border-[#171a15] focus-within:ring-2 focus-within:ring-lime/40">
                     <input
-                      className="h-full min-w-0 flex-1 border-0 bg-transparent text-base text-[#171a15] outline-none placeholder:text-[#9aa095] sm:text-sm"
+                      className="h-full min-w-0 flex-1 border-0 bg-transparent text-base tabular-nums text-[#171a15] outline-none placeholder:text-[#9aa095] sm:text-sm"
                       type="number"
                       inputMode="decimal"
                       min="0.001"
@@ -475,7 +475,7 @@ export function NewBountyForm({
                 </div>
                 <div className="flex items-start justify-between gap-4 py-3">
                   <dt className="shrink-0 text-[#6b7066]">{t("bounties.rewardInEscrow")}</dt>
-                  <dd className="m-0 text-right font-medium text-[#171a15]">
+                  <dd className="m-0 text-right font-medium tabular-nums text-[#171a15]">
                     {reward} SOL
                   </dd>
                 </div>
@@ -487,7 +487,7 @@ export function NewBountyForm({
                 </div>
                 <div className="flex items-start justify-between gap-4 py-3 text-xs">
                   <dt className="shrink-0 text-[#6b7066]">{t("bounties.fee")}</dt>
-                  <dd className="m-0 text-right text-[#6b7066]">{feePct}</dd>
+                  <dd className="m-0 text-right tabular-nums text-[#6b7066]">{feePct}</dd>
                 </div>
               </dl>
 

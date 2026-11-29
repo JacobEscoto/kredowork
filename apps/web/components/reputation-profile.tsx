@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   ArrowUpRight,
   BadgeCheck,
+  Plus,
   Check,
   CircleUserRound,
   Copy,
@@ -181,7 +182,7 @@ export function ReputationProfile({
                 <span className="text-[11px] text-muted">
                   {t("reputation.bountiesCompleted")}
                 </span>
-                <strong className="text-[28px] font-semibold tracking-[-1px] text-[#171a15]">
+                <strong className="text-[28px] font-semibold tabular-nums tracking-[-1px] text-[#171a15]">
                   {profile?.bounties_completed ?? 0}
                 </strong>
                 <small className="text-[11px] text-[#8a8e85]">
@@ -192,7 +193,7 @@ export function ReputationProfile({
                 <span className="text-[11px] text-muted">
                   {t("reputation.earned")}
                 </span>
-                <strong className="text-[28px] font-semibold tracking-[-1px] text-[#171a15]">
+                <strong className="text-[28px] font-semibold tabular-nums tracking-[-1px] text-[#171a15]">
                   {(
                     Number(profile?.total_earned_lamports ?? 0) / 1_000_000_000
                   ).toLocaleString("en-US", { maximumFractionDigits: 4 })}{" "}
@@ -206,11 +207,11 @@ export function ReputationProfile({
                 <span className="text-[11px] text-muted">
                   {t("reputation.reviewsActivity")}
                 </span>
-                <strong className="text-[28px] font-semibold tracking-[-1px] text-[#171a15]">
+                <strong className="text-[28px] font-semibold tabular-nums tracking-[-1px] text-[#171a15]">
                   {(profile?.reviews_completed ?? 0) +
                     (profile?.arbitrations_cast ?? 0)}
                 </strong>
-                <small className="text-[11px] text-[#8a8e85]">
+                <small className="text-[11px] tabular-nums text-[#8a8e85]">
                   {t("reputation.reviewsAndArbitrations", {
                     reviews: profile?.reviews_completed ?? 0,
                     arbitrations: profile?.arbitrations_cast ?? 0,
@@ -236,7 +237,13 @@ export function ReputationProfile({
             </section>
           </>
         ) : (
-          <section className="flex flex-col items-start gap-3 py-12">
+          <section className="flex min-h-60 flex-col items-start justify-center gap-3 border-b border-line py-12">
+            <span
+              aria-hidden="true"
+              className="grid size-11 place-items-center rounded-full bg-[#eaf3e4] text-[#3f7a2a]"
+            >
+              <CircleUserRound size={21} />
+            </span>
             <h2 className="m-0 text-lg font-semibold font-headings text-[#171a15]">
               {t("reputation.noActivityYet")}
             </h2>
@@ -244,10 +251,10 @@ export function ReputationProfile({
               {t("reputation.noActivityHint")}
             </p>
             <Link
-              href="/bounties"
+              href="/bounties/new"
               className="mt-2 inline-flex min-h-10.5 items-center gap-2 bg-[#171a15] px-4 text-xs text-white no-underline transition-colors duration-180 hover:bg-[#30372c]"
             >
-              {t("reputation.exploreOpenBounties")} <ArrowUpRight size={15} />
+              <Plus size={15} aria-hidden="true" /> {t("nav.newBounty")}
             </Link>
           </section>
         )}
