@@ -31,6 +31,7 @@ export const fr = {
     home: "Accueil",
     newBounty: "Nouvelle mission",
     newWorkspace: "Nouvel espace",
+    workspaces: "Espaces",
   },
   home: {
     workOpen: "Le bon travail",
@@ -59,6 +60,68 @@ export const fr = {
       "La récompense est réservée en toute sécurité dès le premier jour jusqu’à la revue de votre livraison.",
     communityReviewed:
       "Les revues ont un délai fixe et, une fois approuvée, la récompense se libère automatiquement.",
+    createWorkspace: "Créer un espace",
+
+    guaranteeCustodyLabel: "Modèle de garde",
+    guaranteeCustodyTitle: "0 clé maître d'admin",
+    guaranteeCustodyBody:
+      "Les fonds vivent dans des PDA de missions isolés, gouvernés strictement par les règles de l'espace.",
+
+    guaranteeDisputeLabel: "Résolution des litiges",
+    guaranteeDisputeTitle: "Panel cautionné 2 sur 3",
+    guaranteeDisputeBody:
+      "Les cautions économiques de contestation et de défense dissuadent les litiges abusifs sur Devnet.",
+
+    guaranteeActivityLabel: "Activité en direct sur Devnet",
+    guaranteeActivityFallbackTitle: "15 instructions on-chain",
+    guaranteeActivityFallbackBody:
+      "Vérifié par plus de 70 tests d'intégration LiteSVM et un indexage d'événements en temps réel.",
+    guaranteeActivityLiveTitle: "{{open}} ouvertes · {{settled}} réglées",
+    guaranteeActivityLiveBody:
+      "{{sol}} SOL actuellement suivis sur les espaces.",
+
+    guaranteeIdentityLabel: "Identité et preuve",
+    guaranteeIdentityTitle: "Réputation portable",
+    guaranteeIdentityBody:
+      "Chaque paiement, revue et arbitrage construit un historique de wallet vérifiable.",
+
+    howItWorksKicker: "Comment ça marche",
+    deterministicTitle: "Séquestre déterministe du commit au paiement",
+    browseLiveTasks: "Voir les missions actives",
+
+    lifecycleLockTitle: "Verrouiller la récompense et le hash SHA-256",
+    lifecycleLockBody:
+      "Les sponsors configurent un espace avec des quorums de réviseurs personnalisés et verrouillent du SOL dans un coffre PDA isolé avant le début du travail.",
+    lifecycleSubmitTitle: "Soumettre et ancrer la livraison",
+    lifecycleSubmitBody:
+      "Les contributeurs livrent le code et ouvrent une pull request. KredoWork hashe la livraison côté client et ancre le digest sur Solana Devnet.",
+    lifecycleReviewTitle: "Revue par quorum et fenêtre de contestation",
+    lifecycleReviewBody:
+      "Les réviseurs autorisés valident on-chain. Atteindre le quorum ouvre une fenêtre optimiste transparente où chacun peut contester une approbation invalide.",
+    lifecycleSettleTitle: "Règlement sans permission",
+    lifecycleSettleBody:
+      "Une fois la fenêtre de contestation close sans opposition, n'importe quel wallet peut exécuter le paiement final—libérant le SOL en séquestre et mettant à jour la réputation on-chain.",
+
+    gameTheoryBadge: "Sécurité issue de la théorie des jeux",
+    bondedArbitrationTitle:
+      "Approbations optimistes adossées à un arbitrage cautionné",
+    bondedArbitrationBody:
+      "Contrairement aux contrats d'escrow simples où le sponsor peut retenir les fonds ou un serveur compromis peut vider les récompenses, KredoWork applique une responsabilité symétrique on-chain.",
+    bondedArbitrationBullet1:
+      "Contestez les rejets injustes ou les pré-approbations automatiques avant que les fonds ne quittent le séquestre.",
+    bondedArbitrationBullet2:
+      "Trois arbitres indépendants votent on-chain avec un règlement à majorité 2 sur 3 et une réduction automatique des cautions.",
+    bondedArbitrationBullet3:
+      "La finalisation sans permission garantit que les contributeurs peuvent réclamer leur paiement sans attendre l'intervention du sponsor.",
+
+    verifiableBadge: "Infrastructure vérifiable",
+    builtOnSolanaAnchorTitle: "Construit nativement sur Solana et Anchor",
+    builtOnSolanaAnchorBody:
+      "Inspectez le programme Anchor en direct sur Devnet, connectez n'importe quel fournisseur Wallet Standard et construisez une réputation portable entre espaces open-source.",
+
+    devnetProgramIdLabel: "ID du programme Devnet",
+    solanaExplorer: "Explorateur Solana",
+    connectWalletToStart: "Connectez votre wallet pour commencer",
   },
   bounties: {
     title: "Missions ouvertes.",

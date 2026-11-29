@@ -30,6 +30,7 @@ export const en = {
     home: "Home",
     newBounty: "New task",
     newWorkspace: "New workspace",
+    workspaces: "Workspaces",
   },
   home: {
     workOpen: "Great work",
@@ -56,6 +57,58 @@ export const en = {
       "The reward is safely reserved from day one until your delivery is reviewed.",
     communityReviewed:
       "Reviews happen within a fixed deadline, and approved rewards release automatically.",
+    createWorkspace: "Create workspace",
+    guaranteeCustodyLabel: "Custody model",
+    guaranteeCustodyTitle: "0 Admin Master Keys",
+    guaranteeCustodyBody:
+      "Funds live in isolated bounty PDAs governed strictly by workspace rules.",
+    guaranteeDisputeLabel: "Dispute resolution",
+    guaranteeDisputeTitle: "2-of-3 Bonded Panel",
+    guaranteeDisputeBody:
+      "Economic challenge and defense bonds deter frivolous disputes on Devnet.",
+    guaranteeActivityLabel: "Live Devnet activity",
+    guaranteeActivityFallbackTitle: "15 On-Chain Instructions",
+    guaranteeActivityFallbackBody:
+      "Verified by 70+ LiteSVM integration tests and real-time event indexing.",
+    guaranteeActivityLiveTitle: "{{open}} open · {{settled}} settled",
+    guaranteeActivityLiveBody:
+      "{{sol}} SOL currently tracked across workspaces.",
+    guaranteeIdentityLabel: "Identity & proof",
+    guaranteeIdentityTitle: "Portable Reputation",
+    guaranteeIdentityBody:
+      "Every payout, review, and arbitration builds verifiable wallet history.",
+    howItWorksKicker: "How it works",
+    deterministicTitle: "Deterministic escrow from commit to payout",
+    browseLiveTasks: "Browse live tasks",
+    lifecycleLockTitle: "Lock reward & SHA-256 spec",
+    lifecycleLockBody:
+      "Sponsors configure a workspace with custom reviewer quorums and lock SOL inside an isolated Program Derived Address vault before work begins.",
+    lifecycleSubmitTitle: "Submit & anchor deliverable",
+    lifecycleSubmitBody:
+      "Contributors ship code and submit a pull request. KredoWork hashes the delivery payload client-side and anchors the digest on Solana Devnet.",
+    lifecycleReviewTitle: "Quorum review & challenge window",
+    lifecycleReviewBody:
+      "Authorized reviewers sign off on-chain. Reaching quorum opens a transparent optimistic window where anyone can contest invalid approvals.",
+    lifecycleSettleTitle: "Permissionless settlement",
+    lifecycleSettleBody:
+      "Once the challenge window closes uncontested, any wallet can execute finalize payout—releasing escrowed SOL and updating on-chain reputation.",
+    gameTheoryBadge: "Game-theoretic safety",
+    bondedArbitrationTitle: "Optimistic approvals backed by bonded arbitration",
+    bondedArbitrationBody:
+      "Unlike simple escrow contracts where a sponsor can arbitrarily withhold funds or a compromised server can drain rewards, KredoWork enforces symmetric accountability on-chain.",
+    bondedArbitrationBullet1:
+      "Challenge unfair rejections or rubber-stamped pre-approvals before funds leave escrow.",
+    bondedArbitrationBullet2:
+      "Three independent arbiters vote on-chain with 2-of-3 majority settlement and automatic bond slashing.",
+    bondedArbitrationBullet3:
+      "Permissionless finalization guarantees contributors can claim payouts without waiting on sponsor intervention.",
+    verifiableBadge: "Verifiable infrastructure",
+    builtOnSolanaAnchorTitle: "Built natively on Solana & Anchor",
+    builtOnSolanaAnchorBody:
+      "Inspect the live Anchor program on Devnet, connect with any Wallet Standard provider, and build portable developer reputation across open-source workspaces.",
+    devnetProgramIdLabel: "Devnet Program ID",
+    solanaExplorer: "Solana Explorer",
+    connectWalletToStart: "Connect wallet to start",
   },
   bounties: {
     title: "Open tasks.",

@@ -38,32 +38,28 @@ const LIFECYCLE_STEPS = [
   {
     step: "01",
     icon: Lock,
-    title: "Lock reward & SHA-256 spec",
-    description:
-      "Sponsors configure a workspace with custom reviewer quorums and lock SOL inside an isolated Program Derived Address vault before work begins.",
+    titleKey: "home.lifecycleLockTitle",
+    bodyKey: "home.lifecycleLockBody",
   },
   {
     step: "02",
     icon: FileCode2,
-    title: "Submit & anchor deliverable",
-    description:
-      "Contributors ship code and submit a pull request. KredoWork hashes the delivery payload client-side and anchors the digest on Solana Devnet.",
+    titleKey: "home.lifecycleSubmitTitle",
+    bodyKey: "home.lifecycleSubmitBody",
   },
   {
     step: "03",
     icon: Users,
-    title: "Quorum review & challenge window",
-    description:
-      "Authorized reviewers sign off on-chain. Reaching quorum opens a transparent optimistic window where anyone can contest invalid approvals.",
+    titleKey: "home.lifecycleReviewTitle",
+    bodyKey: "home.lifecycleReviewBody",
   },
   {
     step: "04",
     icon: Coins,
-    title: "Permissionless settlement",
-    description:
-      "Once the challenge window closes uncontested, any wallet can execute finalize payout—releasing escrowed SOL and updating on-chain reputation.",
+    titleKey: "home.lifecycleSettleTitle",
+    bodyKey: "home.lifecycleSettleBody",
   },
-];
+] as const;
 
 export default function HomePage({
   isAuthenticated = false,
@@ -117,7 +113,7 @@ export default function HomePage({
               className="inline-flex min-h-11.5 items-center justify-center gap-2 rounded-md border border-[#cfd5c9] bg-white px-4.5 text-xs font-medium text-[#171a15] no-underline transition-colors duration-180 hover:border-[#171a15] hover:bg-[#f7f8f5]"
               href={loggedIn ? "/workspaces/new" : "/register"}
             >
-              {loggedIn ? "Create workspace" : t("home.createAccount")}
+              {loggedIn ? t("home.createWorkspace") : t("home.createAccount")}
             </Link>
             <Link
               className="inline-flex min-h-11.5 items-center justify-center gap-1.5 px-2 text-xs text-[#262a22] no-underline hover:text-[#508f38]"
@@ -147,56 +143,60 @@ export default function HomePage({
       >
         <div className="py-6 lg:pr-6">
           <span className="font-mono text-[11px] uppercase tracking-wider text-[#6b7066]">
-            Custody model
+            {t("home.guaranteeCustodyLabel")}
           </span>
           <strong className="mt-1.5 block text-xl font-semibold tracking-[-0.03em] text-[#171a15]">
-            0 Admin Master Keys
+            {t("home.guaranteeCustodyTitle")}
           </strong>
           <p className="m-0 mt-1 text-xs leading-relaxed text-[#63685f]">
-            Funds live in isolated bounty PDAs governed strictly by workspace
-            rules.
+            {t("home.guaranteeCustodyBody")}
           </p>
         </div>
 
         <div className="py-6 lg:px-6">
           <span className="font-mono text-[11px] uppercase tracking-wider text-[#6b7066]">
-            Dispute resolution
+            {t("home.guaranteeDisputeLabel")}
           </span>
           <strong className="mt-1.5 block text-xl font-semibold tracking-[-0.03em] text-[#171a15]">
-            2-of-3 Bonded Panel
+            {t("home.guaranteeDisputeTitle")}
           </strong>
           <p className="m-0 mt-1 text-xs leading-relaxed text-[#63685f]">
-            Economic challenge and defense bonds deter frivolous disputes on
-            Devnet.
+            {t("home.guaranteeDisputeBody")}
           </p>
         </div>
 
         <div className="py-6 lg:px-6">
           <span className="font-mono text-[11px] uppercase tracking-wider text-[#6b7066]">
-            Live Devnet activity
+            {t("home.guaranteeActivityLabel")}
           </span>
           <strong className="mt-1.5 block text-xl font-semibold tracking-[-0.03em] text-[#171a15]">
             {stats
-              ? `${stats.openCount} open · ${stats.completedCount} settled`
-              : "15 On-Chain Instructions"}
+              ? t("home.guaranteeActivityLiveTitle", {
+                  open: stats.openCount,
+                  settled: stats.completedCount,
+                })
+              : t("home.guaranteeActivityFallbackTitle")}
           </strong>
           <p className="m-0 mt-1 text-xs leading-relaxed text-[#63685f]">
             {stats
-              ? `${stats.totalSolLocked.toLocaleString("en-US", { maximumFractionDigits: 3 })} SOL currently tracked across workspaces.`
-              : "Verified by 70+ LiteSVM integration tests and real-time event indexing."}
+              ? t("home.guaranteeActivityLiveBody", {
+                  sol: stats.totalSolLocked.toLocaleString("en-US", {
+                    maximumFractionDigits: 3,
+                  }),
+                })
+              : t("home.guaranteeActivityFallbackBody")}
           </p>
         </div>
 
         <div className="py-6 lg:pl-6">
           <span className="font-mono text-[11px] uppercase tracking-wider text-[#6b7066]">
-            Identity &amp; proof
+            {t("home.guaranteeIdentityLabel")}
           </span>
           <strong className="mt-1.5 block text-xl font-semibold tracking-[-0.03em] text-[#171a15]">
-            Portable Reputation
+            {t("home.guaranteeIdentityTitle")}
           </strong>
           <p className="m-0 mt-1 text-xs leading-relaxed text-[#63685f]">
-            Every payout, review, and arbitration builds verifiable wallet
-            history.
+            {t("home.guaranteeIdentityBody")}
           </p>
         </div>
       </section>
@@ -206,22 +206,22 @@ export default function HomePage({
         <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <span className="font-mono text-xs uppercase tracking-wider text-[#3f6f2a]">
-              How it works
+              {t("home.howItWorksKicker")}
             </span>
             <h2 className="m-0 mt-2 text-[clamp(1.75rem,3.5vw,2.35rem)] font-semibold leading-[1.1] tracking-[-0.04em] text-[#171a15]">
-              Deterministic escrow from commit to payout
+              {t("home.deterministicTitle")}
             </h2>
           </div>
           <Link
             href="/bounties"
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#171a15] no-underline hover:text-[#3f6f2a]"
           >
-            Browse live tasks <ArrowUpRight size={15} />
+            {t("home.browseLiveTasks")} <ArrowUpRight size={15} />
           </Link>
         </div>
 
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
-          {LIFECYCLE_STEPS.map(({ step, icon: Icon, title, description }) => (
+          {LIFECYCLE_STEPS.map(({ step, icon: Icon, titleKey, bodyKey }) => (
             <article
               key={step}
               className="flex flex-col justify-between border border-[#e6e9e3] bg-white p-5 transition-colors hover:border-[#cfd5c9]"
@@ -236,10 +236,10 @@ export default function HomePage({
                   </span>
                 </div>
                 <h3 className="m-0 text-[15px] font-semibold text-[#171a15]">
-                  {title}
+                  {t(titleKey)}
                 </h3>
                 <p className="m-0 mt-2 text-xs leading-6 text-[#63685f]">
-                  {description}
+                  {t(bodyKey)}
                 </p>
               </div>
             </article>
@@ -253,15 +253,13 @@ export default function HomePage({
           <div className="flex flex-col justify-between border border-[#e6e9e3] bg-white p-6 sm:p-8">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eef8e9] px-2.5 py-0.5 text-[11px] font-medium text-[#3f6f2a]">
-                <Gavel size={13} /> Game-theoretic safety
+                <Gavel size={13} /> {t("home.gameTheoryBadge")}
               </span>
               <h3 className="m-0 mt-4 text-xl font-semibold tracking-[-0.03em] text-[#171a15]">
-                Optimistic approvals backed by bonded arbitration
+                {t("home.bondedArbitrationTitle")}
               </h3>
               <p className="m-0 mt-2.5 text-[13px] leading-6 text-[#63685f]">
-                Unlike simple escrow contracts where a sponsor can arbitrarily
-                withhold funds or a compromised server can drain rewards,
-                KredoWork enforces symmetric accountability on-chain.
+                {t("home.bondedArbitrationBody")}
               </p>
               <ul className="mb-0 mt-5 flex list-none flex-col gap-2.5 p-0 text-xs text-[#2c3327]">
                 <li className="flex items-start gap-2">
@@ -269,30 +267,21 @@ export default function HomePage({
                     size={15}
                     className="mt-0.5 shrink-0 text-[#548f3c]"
                   />
-                  <span>
-                    Challenge unfair rejections or rubber-stamped pre-approvals
-                    before funds leave escrow.
-                  </span>
+                  <span>{t("home.bondedArbitrationBullet1")}</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <CheckCircle2
                     size={15}
                     className="mt-0.5 shrink-0 text-[#548f3c]"
                   />
-                  <span>
-                    Three independent arbiters vote on-chain with 2-of-3
-                    majority settlement and automatic bond slashing.
-                  </span>
+                  <span>{t("home.bondedArbitrationBullet2")}</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <CheckCircle2
                     size={15}
                     className="mt-0.5 shrink-0 text-[#548f3c]"
                   />
-                  <span>
-                    Permissionless finalization guarantees contributors can
-                    claim payouts without waiting on sponsor intervention.
-                  </span>
+                  <span>{t("home.bondedArbitrationBullet3")}</span>
                 </li>
               </ul>
             </div>
@@ -301,20 +290,18 @@ export default function HomePage({
           <div className="flex flex-col justify-between border border-[#e6e9e3] bg-[#fafbf9] p-6 sm:p-8">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[#d5dacf] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#242820]">
-                <Scale size={13} /> Verifiable infrastructure
+                <Scale size={13} /> {t("home.verifiableBadge")}
               </span>
               <h3 className="m-0 mt-4 text-xl font-semibold tracking-[-0.03em] text-[#171a15]">
-                Built natively on Solana &amp; Anchor
+                {t("home.builtOnSolanaAnchorTitle")}
               </h3>
               <p className="m-0 mt-2.5 text-[13px] leading-6 text-[#63685f]">
-                Inspect the live Anchor program on Devnet, connect with any
-                Wallet Standard provider, and build portable developer
-                reputation across open-source workspaces.
+                {t("home.builtOnSolanaAnchorBody")}
               </p>
 
               <div className="mt-5 border border-line bg-white p-3.5">
                 <span className="block text-[11px] text-[#6b7066]">
-                  Devnet Program ID
+                  {t("home.devnetProgramIdLabel")}
                 </span>
                 <code className="mt-1 block break-all font-mono text-xs text-[#171a15]">
                   {PROGRAM_ID}
@@ -329,13 +316,13 @@ export default function HomePage({
                 rel="noreferrer"
                 className="inline-flex min-h-10.5 items-center gap-2 rounded-md border border-[#171a15] bg-white px-4 text-xs font-medium text-[#171a15] no-underline transition-colors hover:bg-[#f1f3ee]"
               >
-                Solana Explorer <ExternalLink size={14} />
+                {t("home.solanaExplorer")} <ExternalLink size={14} />
               </a>
               <Link
                 href="/register"
                 className="inline-flex min-h-10.5 items-center gap-2 rounded-md bg-lime px-4 text-xs font-semibold text-[#171a15] no-underline transition hover:brightness-95"
               >
-                Connect wallet to start <ArrowRight size={14} />
+                {t("home.connectWalletToStart")} <ArrowRight size={14} />
               </Link>
             </div>
           </div>
@@ -351,7 +338,7 @@ export default function HomePage({
         >
           <Link href="/about">{t("nav.about")}</Link>
           <Link href="/bounties">{t("nav.bounties")}</Link>
-          <Link href="/workspaces/new">Workspaces</Link>
+          <Link href="/workspaces/new">{t("nav.workspaces")}</Link>
         </nav>
       </footer>
     </main>

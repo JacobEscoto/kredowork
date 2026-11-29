@@ -31,6 +31,7 @@ export const es = {
     home: "Inicio",
     newBounty: "Nueva tarea",
     newWorkspace: "Nuevo espacio",
+    workspaces: "Espacios",
   },
   home: {
     workOpen: "El buen trabajo",
@@ -59,6 +60,68 @@ export const es = {
       "El dinero queda protegido y reservado desde el primer momento hasta que se revise tu entrega.",
     communityReviewed:
       "La revisión tiene un plazo fijo y, una vez aprobada, el pago se libera automáticamente.",
+    createWorkspace: "Crear espacio",
+
+    guaranteeCustodyLabel: "Modelo de custodia",
+    guaranteeCustodyTitle: "0 Llaves maestras de admin",
+    guaranteeCustodyBody:
+      "Los fondos viven en PDAs de tareas aisladas gobernadas estrictamente por las reglas del espacio.",
+
+    guaranteeDisputeLabel: "Resolución de disputas",
+    guaranteeDisputeTitle: "Panel vinculado 2-de-3",
+    guaranteeDisputeBody:
+      "Los bonos económicos de desafío y defensa disuaden disputas frívolas en Devnet.",
+
+    guaranteeActivityLabel: "Actividad en vivo en Devnet",
+    guaranteeActivityFallbackTitle: "15 instrucciones on-chain",
+    guaranteeActivityFallbackBody:
+      "Verificado por más de 70 pruebas de integración LiteSVM e indexación de eventos en tiempo real.",
+    guaranteeActivityLiveTitle: "{{open}} abiertas · {{settled}} liquidadas",
+    guaranteeActivityLiveBody:
+      "{{sol}} SOL rastreados actualmente en los espacios.",
+
+    guaranteeIdentityLabel: "Identidad y prueba",
+    guaranteeIdentityTitle: "Reputación portátil",
+    guaranteeIdentityBody:
+      "Cada pago, revisión y arbitraje construye un historial verificable en la wallet.",
+
+    howItWorksKicker: "Cómo funciona",
+    deterministicTitle: "Garantía determinista del commit al pago",
+    browseLiveTasks: "Ver tareas activas",
+
+    lifecycleLockTitle: "Bloquear recompensa y hash SHA-256",
+    lifecycleLockBody:
+      "Los patrocinadores configuran un espacio con quórums de revisores personalizados y bloquean SOL en una bóveda PDA aislada antes de comenzar.",
+    lifecycleSubmitTitle: "Enviar y anclar entregable",
+    lifecycleSubmitBody:
+      "Los contribuidores envían código y abren un pull request. KredoWork hashea el entregable del lado del cliente y ancla el digest en Solana Devnet.",
+    lifecycleReviewTitle: "Revisión por quórum y ventana de desafío",
+    lifecycleReviewBody:
+      "Los revisores autorizados aprueban on-chain. Alcanzar el quórum abre una ventana optimista transparente donde cualquiera puede impugnar aprobaciones inválidas.",
+    lifecycleSettleTitle: "Liquidación sin permisos",
+    lifecycleSettleBody:
+      "Cuando la ventana de desafío cierra sin impugnaciones, cualquier wallet puede ejecutar la liquidación final—liberando el SOL en garantía y actualizando la reputación on-chain.",
+
+    gameTheoryBadge: "Seguridad de teoría de juegos",
+    bondedArbitrationTitle:
+      "Aprobaciones optimistas respaldadas por arbitraje vinculado",
+    bondedArbitrationBody:
+      "A diferencia de contratos de escrow simples donde el patrocinador puede retener los fondos o un servidor comprometido puede drenar recompensas, KredoWork aplica responsabilidad simétrica on-chain.",
+    bondedArbitrationBullet1:
+      "Impugna rechazos injustos o preaprobaciones automáticas antes de que los fondos salgan de la garantía.",
+    bondedArbitrationBullet2:
+      "Tres árbitros independientes votan on-chain con mayoría 2-de-3 y slashing automático de bonos.",
+    bondedArbitrationBullet3:
+      "La finalización sin permisos garantiza que los contribuidores puedan reclamar pagos sin esperar al patrocinador.",
+
+    verifiableBadge: "Infraestructura verificable",
+    builtOnSolanaAnchorTitle: "Construido nativamente en Solana y Anchor",
+    builtOnSolanaAnchorBody:
+      "Inspecciona el programa Anchor en vivo en Devnet, conecta con cualquier proveedor Wallet Standard y construye reputación portátil entre espacios open-source.",
+
+    devnetProgramIdLabel: "ID del programa en Devnet",
+    solanaExplorer: "Explorador de Solana",
+    connectWalletToStart: "Conecta tu wallet para empezar",
   },
   bounties: {
     title: "Tareas abiertas.",

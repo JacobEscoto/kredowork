@@ -466,9 +466,6 @@ export function ReputationProfile({
           </>
         ) : (
           <section className="flex flex-col items-start gap-3 py-12">
-            <span className="grid size-11 place-items-center border border-line bg-soft text-[#3d4538]">
-              <CircleUserRound size={24} />
-            </span>
             <h2 className="m-0 text-lg font-semibold text-[#171a15]">
               {t("reputation.noActivityYet")}
             </h2>
