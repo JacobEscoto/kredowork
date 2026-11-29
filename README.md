@@ -76,7 +76,7 @@ flowchart LR
 - **On-chain program:** Rust + Anchor, 15 instructions, 9-state deterministic machine, verified with **70 LiteSVM integration tests.**
 - **Off-chain event indexer:** Node.js / TypeScript worker built with `@solana/kit`, containerized via Docker and deployed continously to **Azure Container Apps** via GitHub Actions.
 - **Database & Auth:** PostgreSQL with Row Level Security (RLS), GitHub OAuth + Solana wallet signature linking, storing rich off-chain task specs, delivery links, and dispute evidence payloads.
-- **Frontend:** Next.js (App Router), React, Tailwind CSS, bilingual UI (`EN` / `ES`), built natively on `@solana/kit`.
+- **Frontend:** Next.js (App Router), React, and Tailwind CSS powered directly by `@solana/kit` for Solana Devnet transactions and PDA reads, with multi-language UI (`EN`, `ES`, `FR`) and Supabase-backed profile & bounty views.
 
 ## Repository Structure
 ```text
