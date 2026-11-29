@@ -18,14 +18,6 @@ import type { ReputationMetrics, WalletPublicProfile } from "@/lib/marketplace";
 import { useTranslation } from "@/components/language-provider";
 import { PAGE_MAIN } from "@/lib/ui";
 
-const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
-const ALLOWED_MIME_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-]);
-
 export function ReputationProfile({
   wallet,
   profile,
@@ -50,11 +42,11 @@ export function ReputationProfile({
 
   const hasActivity = Boolean(
     profile &&
-      (profile.bounties_completed ||
-        profile.bounties_failed ||
-        profile.reviews_completed ||
-        profile.arbitrations_cast ||
-        Number(profile.total_earned_lamports ?? 0) > 0),
+    (profile.bounties_completed ||
+      profile.bounties_failed ||
+      profile.reviews_completed ||
+      profile.arbitrations_cast ||
+      Number(profile.total_earned_lamports ?? 0) > 0),
   );
 
   const shownAvatar = avatarUrl;
@@ -238,12 +230,6 @@ export function ReputationProfile({
           </>
         ) : (
           <section className="flex min-h-60 flex-col items-start justify-center gap-3 border-b border-line py-12">
-            <span
-              aria-hidden="true"
-              className="grid size-11 place-items-center rounded-full bg-[#eaf3e4] text-[#3f7a2a]"
-            >
-              <CircleUserRound size={21} />
-            </span>
             <h2 className="m-0 text-lg font-semibold font-headings text-[#171a15]">
               {t("reputation.noActivityYet")}
             </h2>
