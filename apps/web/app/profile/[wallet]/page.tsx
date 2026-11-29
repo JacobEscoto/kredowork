@@ -1,5 +1,10 @@
 import { ReputationProfile } from "@/components/reputation-profile";
-import { getReputationMetrics } from "@/lib/marketplace";
+import {
+  getReputationMetrics,
+  getWalletPublicProfile,
+} from "@/lib/marketplace";
+
+export const dynamic = "force-dynamic";
 
 export default async function ProfilePage({
   params,
@@ -8,6 +13,16 @@ export default async function ProfilePage({
 }) {
   const { wallet: encodedWallet } = await params;
   const wallet = decodeURIComponent(encodedWallet);
-  const profile = await getReputationMetrics(wallet);
-  return <ReputationProfile wallet={wallet} profile={profile} />;
+  const [profile, userProfile] = await Promise.all([
+    getReputationMetrics(wallet),
+    getWalletPublicProfile(wallet),
+  ]);
+
+  return (
+    <ReputationProfile
+      wallet={wallet}
+      profile={profile}
+      initialUserProfile={userProfile}
+    />
+  );
 }

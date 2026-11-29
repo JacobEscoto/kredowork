@@ -42,18 +42,43 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const address = searchParams.get("address");
   if (!address) {
-    return NextResponse.json({ verified: false }, { status: 400 });
+    return NextResponse.json(
+      { verified: false, sessionActive: false },
+      { status: 400 },
+    );
   }
 
-  const { data: identity } = await supabaseAdmin
-    .from("user_identities")
-    .select("user_id, verified_at")
-    .eq("provider", "solana_wallet")
-    .eq("provider_subject", address)
-    .maybeSingle();
+  const cookieStore = await cookies();
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    getSupabaseAnonKey(),
+    {
+      cookies: {
+        getAll: () => cookieStore.getAll(),
+      },
+    },
+  );
+
+  const [{ data: identity }, { data: authData }] = await Promise.all([
+    supabaseAdmin
+      .from("user_identities")
+      .select("user_id, verified_at")
+      .eq("provider", "solana_wallet")
+      .eq("provider_subject", address)
+      .maybeSingle(),
+    supabase.auth.getUser(),
+  ]);
+
+  const currentUser = authData.user;
+  const sessionActive = Boolean(
+    currentUser &&
+    ((identity && identity.user_id === currentUser.id) ||
+      currentUser.user_metadata?.wallet_address === address),
+  );
 
   return NextResponse.json({
     verified: Boolean(identity),
+    sessionActive,
     userId: identity?.user_id ?? null,
     verifiedAt: identity?.verified_at ?? null,
   });
@@ -160,7 +185,6 @@ export async function POST(request: Request) {
   const shortLabel = `${address.slice(0, 4)}…${address.slice(-4)}`;
 
   if (user) {
-    // Authenticated user (e.g., GitHub) linking their wallet.
     if (existingIdentity && existingIdentity.user_id !== user.id) {
       const { data: otherIdentities } = await supabaseAdmin
         .from("user_identities")
@@ -192,6 +216,14 @@ export async function POST(request: Request) {
     }
 
     userId = user.id;
+
+    // Persistir wallet_address también en user_metadata de Supabase Auth
+    await supabaseAdmin.auth.admin.updateUserById(userId, {
+      user_metadata: {
+        ...(user.user_metadata ?? {}),
+        wallet_address: address,
+      },
+    });
   } else {
     userId = existingIdentity?.user_id ?? randomUUID();
     const syntheticEmail = `${address.toLowerCase()}@wallet.kredowork.local`;
@@ -231,10 +263,16 @@ export async function POST(request: Request) {
     }
   }
 
+  const githubUsername =
+    (user?.user_metadata?.user_name as string | undefined) ??
+    (user?.user_metadata?.preferred_username as string | undefined) ??
+    undefined;
+
   const { error: userError } = await supabaseAdmin.from("users").upsert(
     {
       id: userId,
       ...(user ? {} : { display_name: shortLabel }),
+      ...(githubUsername ? { github_username: githubUsername } : {}),
       primary_wallet_pubkey: address,
       updated_at: nowIso,
     },
@@ -279,6 +317,7 @@ export async function POST(request: Request) {
     address,
     userId,
     verified: true,
+    sessionActive: true,
     linkedToAccount: Boolean(user),
   });
 }

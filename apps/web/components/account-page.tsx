@@ -1,7 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type SyntheticEvent,
+} from "react";
 import {
   ArrowRight,
   Camera,
@@ -53,9 +59,13 @@ export default function AccountPage() {
     text: string;
   } | null>(null);
 
-  const loadAccount = useCallback(async () => {
-    const { data } = await supabaseBrowser.auth.getSession();
-    const u = data.session?.user ?? null;
+  const loadAccount = useCallback(async (forceRefresh = false) => {
+    if (forceRefresh) {
+      await supabaseBrowser.auth.refreshSession();
+    }
+
+    const { data } = await supabaseBrowser.auth.getUser();
+    const u = data.user ?? null;
     if (!u) {
       setUser(null);
       setLoading(false);
@@ -63,19 +73,37 @@ export default function AccountPage() {
     }
 
     const meta = u.user_metadata ?? {};
-    const { data: dbProfile } = await supabaseBrowser
-      .from("users")
-      .select(
-        "display_name, avatar_url, github_username, primary_wallet_pubkey",
-      )
-      .eq("id", u.id)
-      .maybeSingle();
+    const [{ data: dbProfile }, { data: walletIdentity }] = await Promise.all([
+      supabaseBrowser
+        .from("users")
+        .select(
+          "display_name, avatar_url, github_username, primary_wallet_pubkey",
+        )
+        .eq("id", u.id)
+        .maybeSingle(),
+      supabaseBrowser
+        .from("user_identities")
+        .select("provider_subject")
+        .eq("user_id", u.id)
+        .eq("provider", "solana_wallet")
+        .maybeSingle(),
+    ]);
 
     const isSyntheticWalletEmail = u.email?.endsWith("@wallet.kredowork.local");
+    const resolvedGithub =
+      dbProfile?.github_username ??
+      (meta.user_name as string | undefined) ??
+      (meta.preferred_username as string | undefined) ??
+      null;
+    const resolvedWallet =
+      dbProfile?.primary_wallet_pubkey ??
+      walletIdentity?.provider_subject ??
+      (meta.wallet_address as string | undefined) ??
+      null;
     const resolvedName =
       dbProfile?.display_name ??
       (meta.full_name as string | undefined) ??
-      (meta.user_name as string | undefined) ??
+      resolvedGithub ??
       "";
     const resolvedAvatar =
       dbProfile?.avatar_url ?? (meta.avatar_url as string | undefined) ?? null;
@@ -83,14 +111,8 @@ export default function AccountPage() {
     setUser({
       id: u.id,
       email: isSyntheticWalletEmail ? null : (u.email ?? null),
-      githubUsername:
-        dbProfile?.github_username ??
-        (meta.user_name as string | undefined) ??
-        null,
-      linkedWallet:
-        dbProfile?.primary_wallet_pubkey ??
-        (meta.wallet_address as string | undefined) ??
-        null,
+      githubUsername: resolvedGithub,
+      linkedWallet: resolvedWallet,
     });
     setDisplayName(resolvedName);
     setAvatarUrl(resolvedAvatar);
@@ -98,7 +120,7 @@ export default function AccountPage() {
   }, []);
 
   useEffect(() => {
-    void loadAccount();
+    void loadAccount(false);
   }, [loadAccount]);
 
   useEffect(() => {
@@ -123,7 +145,7 @@ export default function AccountPage() {
     setPreviewUrl(URL.createObjectURL(file));
   }
 
-  async function handleSaveProfile(e: React.SubmitEvent<HTMLFormElement>) {
+  async function handleSaveProfile(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!user) return;
 
@@ -156,21 +178,25 @@ export default function AccountPage() {
 
       const trimmedName = displayName.trim() || null;
 
-      const { error: updateTableError } = await supabaseBrowser
-        .from("users")
-        .update({
+      const { error: upsertError } = await supabaseBrowser.from("users").upsert(
+        {
+          id: user.id,
           display_name: trimmedName,
           avatar_url: nextAvatarUrl,
+          github_username: user.githubUsername ?? null,
+          primary_wallet_pubkey: user.linkedWallet ?? null,
           updated_at: new Date().toISOString(),
-        })
-        .eq("id", user.id);
+        },
+        { onConflict: "id" },
+      );
 
-      if (updateTableError) throw updateTableError;
+      if (upsertError) throw upsertError;
 
       await supabaseBrowser.auth.updateUser({
         data: {
           full_name: trimmedName,
           avatar_url: nextAvatarUrl,
+          wallet_address: user.linkedWallet ?? undefined,
         },
       });
 
@@ -199,10 +225,8 @@ export default function AccountPage() {
 
   return (
     <main className={PAGE_MAIN}>
-      {/* Header */}
       <SiteHeader />
 
-      {/* Content */}
       <section className="mx-auto flex w-full max-w-160 flex-1 flex-col py-10 sm:py-14 lg:py-16">
         <h1 className="m-0 text-[clamp(2.5rem,8vw,4rem)] font-semibold leading-none tracking-[-0.055em] text-[#171a15]">
           {t("account.profile")} {t("account.toKredoWork")}
@@ -212,7 +236,6 @@ export default function AccountPage() {
         </p>
 
         <div className="flex flex-col gap-4">
-          {/* Profile */}
           {user && (
             <form
               onSubmit={(e) => void handleSaveProfile(e)}
@@ -380,13 +403,12 @@ export default function AccountPage() {
             <WalletConnect
               variant="compact"
               onVerified={() => {
-                void loadAccount();
+                void loadAccount(true);
               }}
             />
           </div>
         </div>
 
-        {/* Actions */}
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:items-start sm:justify-between">
           {user ? <SignOutButton /> : <span />}
           <Link
@@ -399,7 +421,6 @@ export default function AccountPage() {
         </div>
       </section>
 
-      {/* Footer */}
       <footer className="flex flex-col items-start gap-3 border-t border-line py-4 text-xs text-[#6b7066] sm:flex-row sm:items-center sm:justify-between sm:gap-5">
         <Brand compact variant="footer" />
         <span>{t("common.builtForMaintainers")}</span>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type SyntheticEvent } from "react";
 import {
   ArrowLeft,
   Check,
@@ -33,6 +33,7 @@ import {
   KredoworkClient,
   deriveDisputePda,
   deriveReputationProfilePda,
+  type BountyAccount,
   type DisputeAccount,
 } from "@/lib/anchor/client";
 import {
@@ -113,6 +114,30 @@ const CONNECTOR =
   "after:absolute after:content-[''] after:left-4.5 after:top-11 after:bottom-2 after:w-px " +
   "md:after:left-12 md:after:right-2 md:after:top-4.5 md:after:bottom-auto md:after:h-px md:after:w-auto";
 
+function mapOnChainStatus(rawStatus: string): BountyStatus | null {
+  switch (rawStatus) {
+    case "Open":
+      return "OPEN";
+    case "Claimed":
+      return "CLAIMED";
+    case "Submitted":
+      return "SUBMITTED";
+    case "PreApproved":
+      return "PRE_APPROVED";
+    case "Completed":
+      return "COMPLETED";
+    case "Disputed":
+      return "DISPUTED";
+    case "Rejected":
+      return "REJECTED";
+    case "Expired":
+    case "Cancelled":
+      return "EXPIRED";
+    default:
+      return null;
+  }
+}
+
 async function computeSha256Digest(value: string) {
   const bytes = new TextEncoder().encode(value);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -134,12 +159,12 @@ function initialSeconds(
   ) {
     return 0;
   }
+  if (bounty.status === "PRE_APPROVED") return 60;
   if (chainRecord?.global_deadline_ts) {
     const targetSec = Number(chainRecord.global_deadline_ts);
     const nowSec = Math.floor(Date.now() / 1000);
     return Math.max(0, targetSec - nowSec);
   }
-  if (bounty.status === "PRE_APPROVED") return 90;
   const match = bounty.deadline.match(/(?:(\d+)d)?\s*(?:(\d+)h)?/);
   const days = Number(match?.[1] ?? 0);
   const hours = Number(match?.[2] ?? 0);
@@ -159,6 +184,22 @@ function formatCountdown(total: number) {
 
 function shortKey(pubkey: string) {
   return `${pubkey.slice(0, 4)}…${pubkey.slice(-4)}`;
+}
+
+async function pollBountyUntil(
+  client: KredoworkClient,
+  bountyAddr: Address,
+  predicate: (acc: BountyAccount) => boolean,
+  maxAttempts = 6,
+  delayMs = 1100,
+): Promise<BountyAccount | null> {
+  let latest = await client.fetchBounty(bountyAddr);
+  for (let i = 0; i < maxAttempts; i++) {
+    if (latest && predicate(latest)) return latest;
+    await new Promise((r) => setTimeout(r, delayMs));
+    latest = await client.fetchBounty(bountyAddr);
+  }
+  return latest;
 }
 
 function StatusBadge({ status }: { status: BountyStatus }) {
@@ -188,9 +229,7 @@ export function BountyDetail({
   const [secondsLeft, setSecondsLeft] = useState(() =>
     initialSeconds(bounty, chainRecord),
   );
-  const [windowEndedOnChain, setWindowEndedOnChain] = useState(
-    bounty.status === "PRE_APPROVED",
-  );
+  const [windowEndedOnChain, setWindowEndedOnChain] = useState(false);
   const [workUrl, setWorkUrl] = useState(
     chainRecord?.delivery_payload?.url ?? "",
   );
@@ -206,6 +245,9 @@ export function BountyDetail({
 
   const [walletPair, setWalletPair] = useState<WalletAccountPair | null>(null);
   const [workspaceReviewers, setWorkspaceReviewers] = useState<string[]>([]);
+  const [onChainClaimant, setOnChainClaimant] = useState<string | null>(
+    chainRecord?.contributor_pubkey ?? null,
+  );
   const [busy, setBusy] = useState(false);
 
   // Estado de disputas
@@ -221,13 +263,32 @@ export function BountyDetail({
   const [defenseUrl, setDefenseUrl] = useState("");
   const [defenseNotes, setDefenseNotes] = useState("");
 
+  // Reloj en tiempo real y desbloqueo automático al vencer la ventana optimista
   useEffect(() => {
-    const timer = window.setInterval(
-      () => setSecondsLeft((seconds) => Math.max(0, seconds - 1)),
-      1000,
-    );
+    const timer = window.setInterval(() => {
+      setSecondsLeft((prev) => {
+        const next = Math.max(0, prev - 1);
+        if (next === 0) {
+          setWindowEndedOnChain(true);
+        }
+        return next;
+      });
+    }, 1000);
     return () => window.clearInterval(timer);
   }, []);
+
+  // Auto-detección reactiva del rol al conectar wallet o cargar reviewers
+  useEffect(() => {
+    const pubkey = walletPair?.account.address;
+    if (!pubkey) return;
+    if (workspaceReviewers.includes(pubkey)) {
+      setRole("reviewer");
+    } else if (chainRecord?.creator_pubkey === pubkey) {
+      setRole("sponsor");
+    } else if (onChainClaimant === pubkey) {
+      setRole("contributor");
+    }
+  }, [walletPair, workspaceReviewers, chainRecord?.creator_pubkey, onChainClaimant]);
 
   // Sincronizar bounty, workspace y disputa activa desde Solana Devnet
   useEffect(() => {
@@ -241,22 +302,51 @@ export function BountyDetail({
       client.fetchWorkspace(address(chainRecord.workspace_pda)),
       client.fetchDisputeByBounty(bountyAddr),
     ])
-      .then(([onChainBounty, onChainWorkspace, onChainDispute]) => {
+      .then(async ([onChainBounty, onChainWorkspace, onChainDispute]) => {
         if (!active) return;
+
         if (onChainWorkspace) {
           setWorkspaceReviewers(onChainWorkspace.reviewers.map(String));
         }
-        if (onChainBounty?.windowEndsAtTs) {
-          const nowSec = Math.floor(Date.now() / 1000);
-          const remaining = Math.max(
-            0,
-            Number(onChainBounty.windowEndsAtTs) - nowSec,
-          );
+
+        if (onChainBounty) {
+          if (onChainBounty.claimant) {
+            setOnChainClaimant(String(onChainBounty.claimant));
+          }
+
+          const mappedStatus = mapOnChainStatus(onChainBounty.status);
+          if (mappedStatus) {
+            setStatus(mappedStatus);
+            // Si Supabase estaba atrasado respecto a Devnet, sincronizar silenciosamente
+            if (mappedStatus !== bounty.status) {
+              fetch(
+                `/api/bounties/${encodeURIComponent(chainRecord.bounty_pda)}`,
+                {
+                  method: "PATCH",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ status: mappedStatus }),
+                },
+              ).catch(() => undefined);
+            }
+          }
+
           if (onChainBounty.status === "PreApproved") {
+            const nowSec = Math.floor(Date.now() / 1000);
+            const remaining = Math.max(
+              0,
+              Number(onChainBounty.windowEndsAtTs) - nowSec,
+            );
             setSecondsLeft(remaining);
             setWindowEndedOnChain(remaining === 0);
+          } else if (
+            onChainBounty.status === "Completed" ||
+            onChainBounty.status === "Rejected" ||
+            onChainBounty.status === "Expired"
+          ) {
+            setSecondsLeft(0);
           }
         }
+
         if (onChainDispute) {
           setDisputePda(String(onChainDispute.address));
           setDisputeAccount(onChainDispute.data);
@@ -267,17 +357,20 @@ export function BountyDetail({
     return () => {
       active = false;
     };
-  }, [chainRecord]);
+  }, [chainRecord, bounty.status]);
 
-  async function refreshDisputeState() {
+  async function refreshDisputeState(maxAttempts = 4) {
     if (!chainRecord?.bounty_pda) return;
     const client = new KredoworkClient(devnetRpc);
-    const found = await client.fetchDisputeByBounty(
-      address(chainRecord.bounty_pda),
-    );
-    if (found) {
-      setDisputePda(String(found.address));
-      setDisputeAccount(found.data);
+    const bountyAddr = address(chainRecord.bounty_pda);
+    for (let i = 0; i < maxAttempts; i++) {
+      const found = await client.fetchDisputeByBounty(bountyAddr);
+      if (found) {
+        setDisputePda(String(found.address));
+        setDisputeAccount(found.data);
+        return;
+      }
+      await new Promise((r) => setTimeout(r, 1000));
     }
   }
 
@@ -285,12 +378,6 @@ export function BountyDetail({
     if (walletPair) return walletPair;
     const pair = await connectBrowserWallet();
     setWalletPair(pair);
-    const pubkey = pair.account.address;
-    if (chainRecord?.creator_pubkey === pubkey) {
-      setRole("sponsor");
-    } else if (workspaceReviewers.includes(pubkey)) {
-      setRole("reviewer");
-    }
     return pair;
   }
 
@@ -333,7 +420,7 @@ export function BountyDetail({
     }
   }
 
-  const submitWork = async (event: React.ChangeEvent<HTMLFormElement>) => {
+  const submitWork = async (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrorMessage("");
     setFeedback("");
@@ -344,11 +431,10 @@ export function BountyDetail({
       }
       const pair = await ensureWallet();
       const contributor = toPayerAddress(pair);
+      const bountyAddr = address(chainRecord.bounty_pda);
       const client = new KredoworkClient(devnetRpc);
 
-      const onChainBounty = await client.fetchBounty(
-        address(chainRecord.bounty_pda),
-      );
+      const onChainBounty = await client.fetchBounty(bountyAddr);
       if (!onChainBounty) {
         throw new Error("Bounty account was not found on Solana Devnet.");
       }
@@ -369,13 +455,20 @@ export function BountyDetail({
       });
 
       const sig = await signAndSendDevnetInstruction(pair, ix);
+      await pollBountyUntil(
+        client,
+        bountyAddr,
+        (acc) => acc.status === "Submitted",
+      );
 
       await patchMetadata({
+        contributor_pubkey: pair.account.address,
         delivery_hash: deliveryHex,
         delivery_payload: deliveryPayload,
         status: "SUBMITTED",
       });
 
+      setOnChainClaimant(pair.account.address);
       setDeliveryHash(deliveryHex);
       setStatus("SUBMITTED");
       setFeedback(`Work submitted on Devnet (${sig.slice(0, 8)}…).`);
@@ -416,7 +509,14 @@ export function BountyDetail({
         });
         const sig = await signAndSendDevnetInstruction(pair, ix);
 
-        const updatedBounty = await client.fetchBounty(bountyAddress);
+        const updatedBounty = await pollBountyUntil(
+          client,
+          bountyAddress,
+          (acc) =>
+            acc.status === "PreApproved" ||
+            acc.approvalsCount > onChainBounty.approvalsCount,
+        );
+
         const nextStatus: BountyStatus =
           updatedBounty?.status === "PreApproved"
             ? "PRE_APPROVED"
@@ -425,12 +525,11 @@ export function BountyDetail({
         await patchMetadata({ status: nextStatus });
         setStatus(nextStatus);
 
-        if (updatedBounty?.windowEndsAtTs) {
-          const remaining = Math.max(
-            0,
-            Number(updatedBounty.windowEndsAtTs) -
-              Math.floor(Date.now() / 1000),
-          );
+        if (nextStatus === "PRE_APPROVED") {
+          const nowSec = Math.floor(Date.now() / 1000);
+          const remaining = updatedBounty?.windowEndsAtTs
+            ? Math.max(0, Number(updatedBounty.windowEndsAtTs) - nowSec)
+            : 60;
           setSecondsLeft(remaining);
           setWindowEndedOnChain(remaining === 0);
         }
@@ -457,6 +556,12 @@ export function BountyDetail({
           contributorReputation: contributorRep,
         });
         const sig = await signAndSendDevnetInstruction(pair, ix);
+
+        await pollBountyUntil(
+          client,
+          bountyAddress,
+          (acc) => acc.status === "Rejected",
+        );
 
         await patchMetadata({ status: "REJECTED" });
         setStatus("REJECTED");
@@ -512,6 +617,12 @@ export function BountyDetail({
       });
 
       const sig = await signAndSendDevnetInstruction(pair, ix);
+      await pollBountyUntil(
+        client,
+        bountyAddress,
+        (acc) => acc.status === "Completed",
+      );
+
       await patchMetadata({ status: "COMPLETED" });
       setStatus("COMPLETED");
       setSecondsLeft(0);
@@ -578,7 +689,7 @@ export function BountyDetail({
 
   // ── Handlers de Disputas ───────────────────────────────────────────────────
 
-  async function handleOpenDispute(event: React.ChangeEvent<HTMLFormElement>) {
+  async function handleOpenDispute(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage("");
     setFeedback("");
@@ -619,6 +730,12 @@ export function BountyDetail({
         );
       }
 
+      if (String(respondent) === pair.account.address) {
+        throw new Error(
+          "You cannot open a dispute against your own address. Switch to a challenger wallet.",
+        );
+      }
+
       const challengePayload = {
         bounty_pda: chainRecord.bounty_pda,
         challenger: pair.account.address,
@@ -639,6 +756,11 @@ export function BountyDetail({
       });
 
       const sig = await signAndSendDevnetInstruction(pair, instruction);
+      await pollBountyUntil(
+        client,
+        bountyAddress,
+        (acc) => acc.status === "Disputed",
+      );
 
       await saveDisputeMetadata({
         dispute_pda: String(dispute),
@@ -660,7 +782,7 @@ export function BountyDetail({
     }
   }
 
-  async function handleSubmitDefense(event: React.ChangeEvent<HTMLFormElement>) {
+  async function handleSubmitDefense(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage("");
     setFeedback("");
@@ -747,6 +869,7 @@ export function BountyDetail({
       });
 
       const sig = await signAndSendDevnetInstruction(pair, ix);
+      await new Promise((r) => setTimeout(r, 1200));
       await refreshDisputeState();
       setFeedback(`Arbiter vote cast for ${side} (${sig.slice(0, 8)}…).`);
       router.refresh();
@@ -824,6 +947,12 @@ export function BountyDetail({
       });
 
       const sig = await signAndSendDevnetInstruction(pair, ix);
+      await pollBountyUntil(
+        client,
+        bountyAddress,
+        (acc) => acc.status === "Completed",
+      );
+
       await patchMetadata({ status: "COMPLETED" });
       await refreshDisputeState();
       setStatus("COMPLETED");
@@ -884,11 +1013,15 @@ export function BountyDetail({
     : [];
 
   const canOpenDispute =
-    (status === "PRE_APPROVED" && secondsLeft > 0) || status === "REJECTED";
+    (status === "PRE_APPROVED" && !windowEndedOnChain && secondsLeft > 0) ||
+    status === "REJECTED";
   const showDisputeSection =
     canOpenDispute || status === "DISPUTED" || Boolean(disputeAccount);
 
   const connectedPubkey = walletPair?.account.address ?? "";
+  const isAuthorizedReviewer = Boolean(
+    connectedPubkey && workspaceReviewers.includes(connectedPubkey),
+  );
   const isArbiter = Boolean(
     disputeAccount &&
       connectedPubkey &&
@@ -1057,11 +1190,9 @@ export function BountyDetail({
               <span>
                 {status === "PRE_APPROVED"
                   ? "Optimistic challenge window"
-                  : status === "OPEN"
+                  : status === "OPEN" || status === "CLAIMED"
                     ? "Time to submit"
-                    : status === "CLAIMED"
-                      ? "Time to submit"
-                      : "Review window"}
+                    : "Review window"}
               </span>
               <strong className="font-mono text-[#171a15]" aria-live="polite">
                 {formatCountdown(secondsLeft)}
@@ -1200,6 +1331,12 @@ export function BountyDetail({
                     Verify the submitted work before signing. Reaching quorum
                     opens the optimistic review window.
                   </p>
+                  {connectedPubkey && !isAuthorizedReviewer && (
+                    <p className="m-0 w-full border border-[#e3b9b2] bg-[#fbece9] p-2.5 text-xs text-[#a24132]">
+                      Connected wallet ({shortKey(connectedPubkey)}) is not in
+                      this workspace&apos;s authorized reviewers list.
+                    </p>
+                  )}
                   {workUrl && (
                     <a
                       href={workUrl}
@@ -1338,8 +1475,9 @@ export function BountyDetail({
                     No action is available for this role and status.
                   </p>
                   <span>
-                    Switch roles above or wait for the current stage window to
-                    complete.
+                    {status === "PRE_APPROVED" && secondsLeft > 0
+                      ? "Wait for the optimistic challenge window to finish, or open a bonded dispute below."
+                      : "Switch roles above or wait for the current stage window to complete."}
                   </span>
                 </div>
               )}
@@ -1527,7 +1665,9 @@ export function BountyDetail({
                             Submit respondent defense
                           </h3>
                           <p className="m-0 text-xs text-[#5f645b]">
-                            The respondent ({shortKey(String(disputeAccount.respondent))}) can match the bond and submit counter-evidence.
+                            The respondent (
+                            {shortKey(String(disputeAccount.respondent))}) can
+                            match the bond and submit counter-evidence.
                           </p>
                           <input
                             className={`${INPUT} h-11`}
@@ -1576,7 +1716,7 @@ export function BountyDetail({
                         <div className="flex w-full flex-col gap-3 sm:flex-row">
                           <button
                             type="button"
-                            disabled={busy}
+                            disabled={busy || Boolean(connectedPubkey && !isArbiter)}
                             className={BTN_PRIMARY}
                             onClick={() => void handleVoteDispute("Challenger")}
                           >
@@ -1584,7 +1724,7 @@ export function BountyDetail({
                           </button>
                           <button
                             type="button"
-                            disabled={busy}
+                            disabled={busy || Boolean(connectedPubkey && !isArbiter)}
                             className={BTN_DANGER}
                             onClick={() => void handleVoteDispute("Respondent")}
                           >
@@ -1663,15 +1803,26 @@ export function BountyDetail({
                 </dd>
               </div>
             </dl>
-            {chainRecord?.creator_pubkey && (
-              <Link
-                href={`/profile/${encodeURIComponent(chainRecord.creator_pubkey)}`}
-                className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-[#2f5d1c] underline-offset-4 hover:underline"
-              >
-                View sponsor reputation
-                <ExternalLink size={13} aria-hidden="true" />
-              </Link>
-            )}
+            <div className="mt-3 flex flex-col gap-1">
+              {chainRecord?.creator_pubkey && (
+                <Link
+                  href={`/profile/${encodeURIComponent(chainRecord.creator_pubkey)}`}
+                  className="inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold text-[#2f5d1c] underline-offset-4 hover:underline"
+                >
+                  View sponsor reputation
+                  <ExternalLink size={13} aria-hidden="true" />
+                </Link>
+              )}
+              {onChainClaimant && (
+                <Link
+                  href={`/profile/${encodeURIComponent(onChainClaimant)}`}
+                  className="inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold text-[#2f5d1c] underline-offset-4 hover:underline"
+                >
+                  View contributor reputation
+                  <ExternalLink size={13} aria-hidden="true" />
+                </Link>
+              )}
+            </div>
           </aside>
         </div>
       </div>

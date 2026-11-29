@@ -58,13 +58,17 @@ export default function WalletConnect({
         const res = await fetch(
           `/api/auth/wallet?address=${encodeURIComponent(walletAddress)}`,
         );
-        if (!res.ok) return false;
-        const data = (await res.json()) as { verified?: boolean };
+        if (!res.ok) return { verified: false, sessionActive: false };
+        const data = (await res.json()) as {
+          verified?: boolean;
+          sessionActive?: boolean;
+        };
         const isVerified = Boolean(data.verified);
-        setWalletVerified(isVerified);
-        return isVerified;
+        const sessionActive = Boolean(data.sessionActive);
+        setWalletVerified(isVerified && sessionActive);
+        return { verified: isVerified, sessionActive };
       } catch {
-        return false;
+        return { verified: false, sessionActive: false };
       }
     },
     [],
@@ -73,7 +77,7 @@ export default function WalletConnect({
   const verifyAndLinkWallet = useCallback(
     async (
       target: { wallet: StandardWallet; account: ConnectedAccount },
-      redirectOnSuccess = false,
+      redirectToProfileOnSuccess = false,
     ) => {
       setBusy(true);
       setMessage("");
@@ -128,8 +132,8 @@ export default function WalletConnect({
         onVerified?.(target.account.address);
         router.refresh();
 
-        if (redirectOnSuccess) {
-          router.push("/bounties");
+        if (redirectToProfileOnSuccess) {
+          router.push(`/profile/${encodeURIComponent(target.account.address)}`);
         }
       } catch (err) {
         setWalletVerified(false);
@@ -169,13 +173,15 @@ export default function WalletConnect({
         setBalance(null);
       }
 
-      const alreadyVerified = await checkExistingVerification(account.address);
-      if (!alreadyVerified && variant === "method") {
-        await verifyAndLinkWallet(pair, true);
-        return;
-      }
-      if (alreadyVerified && variant === "method") {
-        router.push("/bounties");
+      const { sessionActive } = await checkExistingVerification(
+        account.address,
+      );
+      if (variant === "method") {
+        if (!sessionActive) {
+          await verifyAndLinkWallet(pair, true);
+          return;
+        }
+        router.push(`/profile/${encodeURIComponent(account.address)}`);
       }
     } catch {
       setMessage(t("wallet.connectFailed"));
