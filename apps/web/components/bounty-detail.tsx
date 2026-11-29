@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type SyntheticEvent } from "react";
+import { supabaseBrowser } from "@/lib/supabase/client";
 import {
   ArrowLeft,
   Check,
@@ -237,6 +238,8 @@ export function BountyDetail({
   const [hashCopied, setHashCopied] = useState(false);
 
   const [walletPair, setWalletPair] = useState<WalletAccountPair | null>(null);
+  const [accountWalletVerified, setAccountWalletVerified] = useState(false);
+  const [walletStatusLoaded, setWalletStatusLoaded] = useState(false);
   const [workspaceReviewers, setWorkspaceReviewers] = useState<string[]>([]);
   const [onChainClaimant, setOnChainClaimant] = useState<string | null>(
     chainRecord?.contributor_pubkey ?? null,
@@ -255,6 +258,38 @@ export function BountyDetail({
   const [arbiter3, setArbiter3] = useState("");
   const [defenseUrl, setDefenseUrl] = useState("");
   const [defenseNotes, setDefenseNotes] = useState("");
+
+  useEffect(() => {
+    let isActive = true;
+
+    async function loadVerifiedWallet() {
+      try {
+        const { data } = await supabaseBrowser.auth.getUser();
+        const userId = data.user?.id;
+        if (!userId) return;
+
+        const { data: identity } = await supabaseBrowser
+          .from("user_identities")
+          .select("provider_subject")
+          .eq("user_id", userId)
+          .eq("provider", "solana_wallet")
+          .maybeSingle();
+
+        if (isActive) {
+          setAccountWalletVerified(Boolean(identity?.provider_subject));
+        }
+      } catch {
+        if (isActive) setAccountWalletVerified(false);
+      } finally {
+        if (isActive) setWalletStatusLoaded(true);
+      }
+    }
+
+    void loadVerifiedWallet();
+    return () => {
+      isActive = false;
+    };
+  }, []);
 
   // Real-time clock and auto-unlock when the optimistic window expires
   useEffect(() => {
@@ -1064,24 +1099,28 @@ export function BountyDetail({
       {/* Header */}
       <SiteHeader
         actions={
-          <button
-            type="button"
-            onClick={() =>
-              void ensureWallet().catch((e) =>
-                setErrorMessage(
-                  e instanceof Error ? e.message : t("bountyDetail.errWalletError"),
-                ),
-              )
-            }
-            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md bg-[#171a15] px-3 text-xs font-medium text-white transition-colors hover:bg-[#30372c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime sm:px-3.5"
-          >
-            <Wallet size={16} aria-hidden="true" />
-            <span className="hidden sm:inline">
-              {walletPair
-                ? shortKey(walletPair.account.address)
-                : t("wallet.connectWallet")}
-            </span>
-          </button>
+          walletStatusLoaded && !accountWalletVerified ? (
+            <button
+              type="button"
+              onClick={() =>
+                void ensureWallet().catch((e) =>
+                  setErrorMessage(
+                    e instanceof Error
+                      ? e.message
+                      : t("bountyDetail.errWalletError"),
+                  ),
+                )
+              }
+              className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md bg-[#171a15] px-3 text-xs font-medium text-white transition-colors hover:bg-[#30372c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime sm:px-3.5"
+            >
+              <Wallet size={16} aria-hidden="true" />
+              <span className="hidden sm:inline">
+                {walletPair
+                  ? shortKey(walletPair.account.address)
+                  : t("wallet.connectWallet")}
+              </span>
+            </button>
+          ) : null
         }
       />
 
@@ -1133,7 +1172,7 @@ export function BountyDetail({
                 <div className="min-w-0">
                   <dt className="text-xs text-[#6b7066]">{t(labelKey)}</dt>
                   <dd
-                    className={`m-0 mt-0.5 wrap-break-word text-[#171a15] ${
+                    className={`m-0 mt-0.5 wrap-break-word tabular-nums text-[#171a15] ${
                       strong
                         ? "text-lg font-semibold tracking-[-0.02em]"
                         : "text-sm font-medium"
@@ -1142,7 +1181,7 @@ export function BountyDetail({
                     {value}
                   </dd>
                   {hintKey && (
-                    <dd className="m-0 text-xs text-[#6b7066]">
+                    <dd className="m-0 text-xs tabular-nums text-[#6b7066]">
                       {t(hintKey, hintParams)}
                     </dd>
                   )}
@@ -1220,7 +1259,7 @@ export function BountyDetail({
                     ? t("bounties.timeToSubmit")
                     : t("bounties.reviewWindow")}
               </span>
-              <strong className="font-mono text-[#171a15]" aria-live="polite">
+              <strong className="font-mono tabular-nums text-[#171a15]" aria-live="polite">
                 {formatCountdown(secondsLeft)}
               </strong>
               <span className="text-[#6b7066]">

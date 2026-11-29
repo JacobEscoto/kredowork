@@ -326,8 +326,8 @@ export default function BountyExplorer({ bounties }: { bounties: Bounty[] }) {
                       <Coins size={14} aria-hidden="true" />
                       {t("bounties.listHeadEscrow")}
                     </span>
-                    <strong className="whitespace-nowrap text-sm font-semibold text-[#171a15]">
-                      {bounty.amount.toLocaleString()}{" "}
+                    <strong className="whitespace-nowrap text-sm font-semibold tabular-nums text-[#171a15]">
+                      {bounty.amount.toLocaleString("en-US", { maximumFractionDigits: 4 })}{" "}
                       <span className="text-xs font-normal text-[#6b7066]">
                         SOL
                       </span>
@@ -343,11 +343,11 @@ export default function BountyExplorer({ bounties }: { bounties: Bounty[] }) {
                       <Clock3 size={14} aria-hidden="true" />
                       {t("bounties.listHeadDeadline")}
                     </span>
-                    <strong className="whitespace-nowrap text-sm font-semibold text-[#171a15]">
+                    <strong className="whitespace-nowrap text-sm font-semibold tabular-nums text-[#171a15]">
                       {bounty.deadline}
                     </strong>
                     <small
-                      className={`text-xs ${
+                      className={`text-xs tabular-nums ${
                         bounty.days > 0 && bounty.days <= 2
                           ? "font-medium text-[#a8601a]"
                           : "text-[#6b7066]"
@@ -423,30 +423,36 @@ export default function BountyExplorer({ bounties }: { bounties: Bounty[] }) {
                     ? t("bounties.emptyDisputed")
                     : t("bounties.emptyDefault")}
               </p>
-              {!query && (
-                <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
-                  <Link href="/bounties/new" className={BTN_PRIMARY}>
-                    <Plus size={14} aria-hidden="true" />
-                    {t("nav.newBounty")}
-                  </Link>
-                  {active !== "OPEN" && (
-                    <button
-                      type="button"
-                      onClick={() => setActive("OPEN")}
-                      className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-[#cfd5c9] bg-white px-4 text-xs font-medium text-[#171a15] transition-colors hover:border-[#171a15] hover:bg-[#f1f3ee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
-                    >
-                      {t("home.bottomOpenTasks")}
-                      <ArrowRight size={14} aria-hidden="true" />
-                    </button>
-                  )}
-                </div>
-              )}
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+                <Link href="/bounties/new" className={BTN_PRIMARY}>
+                  <Plus size={14} aria-hidden="true" />
+                  {t("nav.newBounty")}
+                </Link>
+                {query ? (
+                  <button
+                    type="button"
+                    onClick={() => setQuery("")}
+                    className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-[#cfd5c9] bg-white px-4 text-xs font-medium text-[#171a15] transition-colors hover:border-[#171a15] hover:bg-[#f1f3ee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+                  >
+                    {t("bounties.clearSearch")}
+                  </button>
+                ) : active !== "OPEN" ? (
+                  <button
+                    type="button"
+                    onClick={() => setActive("OPEN")}
+                    className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-[#cfd5c9] bg-white px-4 text-xs font-medium text-[#171a15] transition-colors hover:border-[#171a15] hover:bg-[#f1f3ee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+                  >
+                    {t("home.bottomOpenTasks")}
+                    <ArrowRight size={14} aria-hidden="true" />
+                  </button>
+                ) : null}
+              </div>
             </div>
           )}
         </div>
 
         <div className="flex flex-col gap-3 py-4 text-xs text-[#6b7066] sm:flex-row sm:items-center sm:justify-between">
-          <span>
+          <span className="tabular-nums">
             {t("bounties.showing", {
               from: filtered.length,
               to: totalByStatus(active),

@@ -224,7 +224,56 @@ export default function AccountPage() {
     }
   }
 
-  if (loading) return null;
+  if (loading) {
+    return (
+      <main className={PAGE_MAIN}>
+        <SiteHeader />
+        <section
+          aria-busy="true"
+          aria-label={t("account.profile")}
+          className="mx-auto flex w-full max-w-160 flex-1 flex-col py-10 sm:py-14 lg:py-16"
+        >
+          <span className="sr-only">{t("account.profile")}</span>
+          <div className="h-12 w-64 animate-pulse bg-[#e9ece6] sm:h-16" />
+          <div className="mt-4 h-4 w-full max-w-110 animate-pulse bg-[#eef0ec]" />
+          <div className="mt-7 flex flex-col gap-4">
+            <div className={`${CARD} flex min-h-62 flex-col gap-5`}>
+              <div className="flex items-center gap-4">
+                <div className="size-20 shrink-0 animate-pulse rounded-full bg-[#e9ece6]" />
+                <div className="flex flex-col gap-2">
+                  <div className="h-9 w-32 animate-pulse rounded bg-[#e9ece6]" />
+                  <div className="h-3 w-44 animate-pulse bg-[#eef0ec]" />
+                </div>
+              </div>
+              <div className="h-3 w-28 animate-pulse bg-[#eef0ec]" />
+              <div className="h-11 w-full animate-pulse rounded-md bg-[#eef0ec]" />
+              <div className="h-11 w-32 animate-pulse rounded-md bg-[#e9ece6]" />
+            </div>
+            {[0, 1].map((item) => (
+              <div
+                key={item}
+                className={`${CARD} flex min-h-25 items-center gap-3`}
+              >
+                <div className="size-10 shrink-0 animate-pulse rounded-full bg-[#e9ece6]" />
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
+                  <div className="h-4 w-32 animate-pulse bg-[#e9ece6]" />
+                  <div className="h-3 w-44 max-w-full animate-pulse bg-[#eef0ec]" />
+                </div>
+                <div className="h-6 w-20 animate-pulse rounded-full bg-[#eef0ec]" />
+              </div>
+            ))}
+          </div>
+          <div className="mt-6 flex justify-end">
+            <div className="h-11 w-36 animate-pulse rounded-md bg-[#e9ece6]" />
+          </div>
+        </section>
+        <Footer
+          content={<span>{t("common.builtForMaintainers")}</span>}
+          className="border-t border-line py-4 text-xs text-[#6b7066]"
+        />
+      </main>
+    );
+  }
 
   const hasGitHub = Boolean(user?.githubUsername || user?.email);
   const hasWallet = Boolean(user?.linkedWallet);
