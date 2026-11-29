@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import SiteHeader from "@/components/site-header";
+import { useTranslation } from "@/components/language-provider";
 import { PAGE_MAIN, INPUT, BTN_PRIMARY, BTN_OUTLINE } from "@/lib/ui";
 import {
   ArrowLeft,
@@ -57,12 +58,13 @@ function Field({
   counter?: string;
   children: ReactNode;
 }) {
+  const { translate: t } = useTranslation();
   return (
     <label className="flex flex-col gap-1.5 text-xs font-medium text-[#3d4439]">
       <span className="flex items-center justify-between gap-3">
         {label}
         {required && (
-          <b className="text-xs font-normal text-[#6b7066]">Required</b>
+          <b className="text-xs font-normal text-[#6b7066]">{t("bounties.required")}</b>
         )}
       </span>
       {children}
@@ -102,6 +104,7 @@ export function NewBountyForm({
   workspaces?: WorkspaceOption[];
 }) {
   const router = useRouter();
+  const { translate: t } = useTranslation();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [criteria, setCriteria] = useState("");
@@ -165,7 +168,7 @@ export function NewBountyForm({
     setSubmitting(true);
     try {
       if (!workspacePda) {
-        throw new Error("Create or select a workspace first.");
+        throw new Error(t("bounties.workspaceRequired"));
       }
 
       const pair = walletPair ?? (await connectBrowserWallet());
@@ -177,10 +180,10 @@ export function NewBountyForm({
 
       const wsOnChain = await client.fetchWorkspace(wsAddress);
       if (!wsOnChain) {
-        throw new Error("Selected workspace was not found on Solana Devnet.");
+        throw new Error(t("bounties.workspaceNotFound"));
       }
       if (wsOnChain.isPaused) {
-        throw new Error("This workspace is currently paused.");
+        throw new Error(t("bounties.workspacePaused"));
       }
 
       const payload = {
@@ -194,7 +197,7 @@ export function NewBountyForm({
 
       const rewardLamports = BigInt(Math.round(Number(reward) * 1_000_000_000));
       if (rewardLamports <= 0) {
-        throw new Error("Reward amount must be greater than zero.");
+        throw new Error(t("bounties.rewardMustBePositive"));
       }
 
       const deadlineTs = Math.floor(
@@ -234,7 +237,7 @@ export function NewBountyForm({
       };
       if (!res.ok) {
         throw new Error(
-          resBody.error || "Bounty created on-chain, but metadata save failed.",
+          resBody.error || t("bounties.createdFailed"),
         );
       }
 
@@ -242,7 +245,7 @@ export function NewBountyForm({
       router.refresh();
     } catch (err) {
       setTxError(
-        err instanceof Error ? err.message : "Failed to publish bounty.",
+        err instanceof Error ? err.message : t("bounties.publishFailed"),
       );
     } finally {
       setSubmitting(false);
@@ -282,27 +285,25 @@ export function NewBountyForm({
             id="bounty-create-title"
             className="m-0 text-[clamp(2.5rem,7vw,3.75rem)] font-semibold leading-none tracking-[-0.055em] text-[#171a15]"
           >
-            Clear work.
+            {t("bounties.createTitle")}
             <br />
-            Real impact<span className="text-lime">.</span>
+            {t("bounties.createImpact")}
+            <span className="text-lime">.</span>
           </h1>
           <p className="mb-8 mt-4 max-w-115 text-sm leading-7 text-[#5f645b] sm:text-[15px]">
-            Define the task, how it will be verified, and the reward held in
-            escrow.
+            {t("bounties.createLede")}
           </p>
 
           {workspaces.length === 0 ? (
             <div className="flex flex-col items-start gap-4 border border-[#e4c5a3] bg-[#fffaf4] p-6">
               <h2 className="m-0 text-base font-semibold text-[#171a15]">
-                No workspaces available yet
+                {t("bounties.noWorkspacesTitle")}
               </h2>
               <p className="m-0 text-[13px] leading-6 text-[#59442f]">
-                Every bounty belongs to a workspace that defines its reviewers
-                and dispute rules. Create your first workspace on Devnet to
-                publish a bounty.
+                {t("bounties.noWorkspacesBody")}
               </p>
               <Link href="/workspaces/new" className={BTN_PRIMARY}>
-                Create a workspace
+                {t("bounties.createWorkspace")}
                 <ArrowRight size={16} aria-hidden="true" />
               </Link>
             </div>
@@ -323,20 +324,20 @@ export function NewBountyForm({
                 setShowReview(true);
               }}
             >
-              <SectionTitle icon={FileText}>Define the work</SectionTitle>
+              <SectionTitle icon={FileText}>{t("bounties.defineWork")}</SectionTitle>
 
-              <Field label="Task title" required counter={`${title.length}/90`}>
+              <Field label={t("bounties.taskTitle")} required counter={`${title.length}/90`}>
                 <input
                   className={`${INPUT} h-11`}
                   required
                   maxLength={90}
                   value={title}
                   onChange={(event) => setTitle(event.target.value)}
-                  placeholder="e.g. Add RPC availability alerts"
+                  placeholder={t("bounties.taskTitlePlaceholder")}
                 />
               </Field>
 
-              <Field label="Workspace" required>
+              <Field label={t("bounties.workspaceLabel")} required>
                 <select
                   className={`${INPUT} h-11`}
                   required
@@ -353,7 +354,7 @@ export function NewBountyForm({
               </Field>
 
               <Field
-                label="Summary"
+                label={t("bounties.summary")}
                 required
                 counter={`${description.length}/600`}
               >
@@ -364,14 +365,14 @@ export function NewBountyForm({
                   maxLength={600}
                   value={description}
                   onChange={(event) => setDescription(event.target.value)}
-                  placeholder="Task context and scope"
+                  placeholder={t("bounties.summaryPlaceholder")}
                 />
               </Field>
 
               <Field
-                label="Acceptance criteria"
+                label={t("bounties.acceptanceCriteria")}
                 required
-                hint="Used to create a SHA-256 fingerprint of the specification."
+                hint={t("bounties.acceptanceHint")}
                 counter={`${criteria.length}/3000`}
               >
                 <textarea
@@ -381,9 +382,7 @@ export function NewBountyForm({
                   maxLength={3000}
                   value={criteria}
                   onChange={(event) => setCriteria(event.target.value)}
-                  placeholder={
-                    "Describe how the result will be checked\nOne criterion per line"
-                  }
+                  placeholder={t("bounties.acceptancePlaceholder")}
                 />
               </Field>
 
@@ -394,21 +393,18 @@ export function NewBountyForm({
                     aria-hidden="true"
                     className="text-[#3f7a2a]"
                   />
-                  <span className="font-medium">
-                    Specification SHA-256 hash
-                  </span>
+                  <span className="font-medium">{t("bounties.specHashLong")}</span>
                 </div>
                 <code className="break-all font-mono text-xs leading-5 text-[#171a15]">
-                  {specHash ||
-                    "Add a title, summary, and criteria to calculate the hash"}
+                  {specHash || t("bounties.specHashPending")}
                 </code>
               </div>
 
-              <SectionTitle icon={Coins}>Reward and deadline</SectionTitle>
+              <SectionTitle icon={Coins}>{t("bounties.rewardAndDeadline")}</SectionTitle>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field
-                  label="Reward in escrow"
+                  label={t("bounties.rewardInEscrow")}
                   hint={usd ? `≈ $${usd} USD` : undefined}
                 >
                   <div className="flex h-11 items-center gap-2 rounded-md border border-[#cfd5c9] bg-white px-3 focus-within:border-[#171a15] focus-within:ring-2 focus-within:ring-lime/40">
@@ -430,7 +426,7 @@ export function NewBountyForm({
                   </div>
                 </Field>
 
-                <Field label="Deadline">
+                <Field label={t("bounties.deadline")}>
                   <input
                     className={`${INPUT} h-11`}
                     type="date"
@@ -443,7 +439,7 @@ export function NewBountyForm({
               </div>
 
               <button type="submit" className={`${BTN_PRIMARY} mt-1`}>
-                Review bounty
+                {t("bounties.reviewBounty")}
                 <ArrowRight size={16} aria-hidden="true" />
               </button>
             </form>
@@ -457,50 +453,47 @@ export function NewBountyForm({
               </div>
               <div>
                 <h2 className="m-0 text-xl font-semibold text-[#171a15]">
-                  Review before signing
+                  {t("bounties.reviewBeforeSigning")}
                 </h2>
                 <p className="m-0 mt-1 text-[13px] text-[#5f645b]">
-                  Sign with your Solana Devnet wallet to lock {reward} SOL in
-                  escrow.
+                  {t("bounties.reviewBody", { reward })}
                 </p>
               </div>
 
               <dl className="m-0 w-full divide-y divide-line border-y border-line text-[13px]">
                 <div className="flex items-start justify-between gap-4 py-3">
-                  <dt className="shrink-0 text-[#6b7066]">Task</dt>
+                  <dt className="shrink-0 text-[#6b7066]">{t("bounties.taskLabel")}</dt>
                   <dd className="m-0 min-w-0 wrap-break-word text-right font-medium text-[#171a15]">
                     {title}
                   </dd>
                 </div>
                 <div className="flex items-start justify-between gap-4 py-3">
-                  <dt className="shrink-0 text-[#6b7066]">Workspace</dt>
+                  <dt className="shrink-0 text-[#6b7066]">{t("bounties.workspaceLabel")}</dt>
                   <dd className="m-0 min-w-0 text-right font-medium text-[#171a15]">
                     {selectedWorkspace?.name ?? workspacePda}
                   </dd>
                 </div>
                 <div className="flex items-start justify-between gap-4 py-3">
-                  <dt className="shrink-0 text-[#6b7066]">Reward in escrow</dt>
+                  <dt className="shrink-0 text-[#6b7066]">{t("bounties.rewardInEscrow")}</dt>
                   <dd className="m-0 text-right font-medium text-[#171a15]">
                     {reward} SOL
                   </dd>
                 </div>
                 <div className="flex items-start justify-between gap-4 py-3">
-                  <dt className="shrink-0 text-[#6b7066]">Deadline</dt>
+                  <dt className="shrink-0 text-[#6b7066]">{t("bounties.deadline")}</dt>
                   <dd className="m-0 text-right font-medium text-[#171a15]">
                     {formatDeadline()}
                   </dd>
                 </div>
                 <div className="flex items-start justify-between gap-4 py-3 text-xs">
-                  <dt className="shrink-0 text-[#6b7066]">
-                    Protocol fee (at settlement)
-                  </dt>
+                  <dt className="shrink-0 text-[#6b7066]">{t("bounties.fee")}</dt>
                   <dd className="m-0 text-right text-[#6b7066]">{feePct}</dd>
                 </div>
               </dl>
 
               <div className="flex w-full items-center gap-3 border border-line bg-soft p-3">
                 <span className="shrink-0 text-xs font-medium text-[#6b7066]">
-                  Spec hash
+                  {t("bounties.specHash")}
                 </span>
                 <code className="min-w-0 flex-1 truncate font-mono text-xs text-[#171a15]">
                   {specHash}
@@ -508,7 +501,7 @@ export function NewBountyForm({
                 <button
                   type="button"
                   onClick={() => void copyHash()}
-                  aria-label="Copy SHA-256 hash"
+                  aria-label={t("bounties.copySpecHash")}
                   className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-md border border-[#cfd5c9] bg-white text-[#41463d] transition-colors hover:border-[#171a15] hover:bg-[#f1f3ee] focus-visible:outline-2 focus-visible:outline-lime"
                 >
                   {copied ? (
@@ -532,8 +525,8 @@ export function NewBountyForm({
                     <Wallet size={16} aria-hidden="true" />
                   )}
                   {submitting
-                    ? "Signing & locking escrow..."
-                    : "Sign & fund bounty"}
+                    ? t("bounties.signingEscrow")
+                    : t("bounties.signAndFund")}
                 </button>
                 <button
                   type="button"
@@ -542,7 +535,7 @@ export function NewBountyForm({
                   onClick={() => setShowReview(false)}
                 >
                   <ArrowLeft size={16} aria-hidden="true" />
-                  Back to editing
+                  {t("bounties.backToEditing")}
                 </button>
               </div>
 
@@ -561,19 +554,16 @@ export function NewBountyForm({
         {/* Panel lateral */}
         <aside className="flex flex-col gap-5 border border-line bg-soft p-5 sm:p-7 lg:sticky lg:top-6">
           <h2 className="m-0 text-2xl font-semibold leading-tight tracking-[-0.04em] text-[#171a15]">
-            Verifiable
-            <br />
-            from the start.
+            {t("bounties.verifiableTitle")}
           </h2>
           <p className="m-0 text-[13px] leading-6 text-[#5f645b]">
-            The SHA-256 hash identifies the task terms before a transaction is
-            prepared.
+            {t("bounties.verifiableBody")}
           </p>
           <ul className="m-0 flex list-none flex-col gap-3 border-t border-line p-0 pt-4 text-[13px] text-[#3d4439]">
             {[
-              { icon: Hash, text: "Hashed specification" },
-              { icon: Coins, text: "Reward visible in escrow" },
-              { icon: CalendarClock, text: "Clear deadline for everyone" },
+              { icon: Hash, text: t("bounties.proofHashed") },
+              { icon: Coins, text: t("bounties.proofReward") },
+              { icon: CalendarClock, text: t("bounties.proofDeadline") },
             ].map(({ icon: Icon, text }) => (
               <li key={text} className="flex items-center gap-3">
                 <span
@@ -590,7 +580,7 @@ export function NewBountyForm({
             href="/workspaces/new"
             className={`${BTN_OUTLINE} self-stretch sm:self-start`}
           >
-            Create a workspace
+            {t("bounties.createWorkspace")}
             <ArrowRight size={14} aria-hidden="true" />
           </Link>
         </aside>

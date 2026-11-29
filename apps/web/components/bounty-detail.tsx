@@ -44,6 +44,7 @@ import {
   type WalletAccountPair,
 } from "@/lib/solana/wallet-tx";
 import SiteHeader from "@/components/site-header";
+import { useTranslation } from "@/components/language-provider";
 import { CARD, INPUT, BTN_PRIMARY, BTN_DANGER } from "@/lib/ui";
 
 export type BountyChainRecord = {
@@ -203,6 +204,7 @@ async function pollBountyUntil(
 }
 
 function StatusBadge({ status }: { status: BountyStatus }) {
+  const { translate: t } = useTranslation();
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${statusPill[status]}`}
@@ -211,7 +213,7 @@ function StatusBadge({ status }: { status: BountyStatus }) {
         aria-hidden="true"
         className={`size-1.5 rounded-full ${statusDotColors[status]}`}
       />
-      {stageLabels[status]}
+      {t(`bounties.status.${status}`)}
     </span>
   );
 }
@@ -223,6 +225,7 @@ export function BountyDetail({
   bounty: Bounty;
   chainRecord?: BountyChainRecord | null;
 }) {
+  const { translate: t } = useTranslation();
   const router = useRouter();
   const [status, setStatus] = useState<BountyStatus>(bounty.status);
   const [role, setRole] = useState<ActiveRole>("contributor");
@@ -1070,7 +1073,7 @@ export function BountyDetail({
           href="/bounties"
           className="-ml-1 inline-flex min-h-11 items-center gap-2 rounded px-1 text-xs text-[#5f645b] no-underline transition-colors hover:text-[#171a15] focus-visible:outline-2 focus-visible:outline-lime"
         >
-          <ArrowLeft size={16} aria-hidden="true" /> All bounties
+          <ArrowLeft size={16} aria-hidden="true" /> {t("reputation.allBounties")}
         </Link>
 
         {/* Título */}
@@ -1135,7 +1138,7 @@ export function BountyDetail({
             id="status-title"
             className="m-0 mb-6 text-lg font-semibold text-[#171a15]"
           >
-            Status and timeline
+            {t("bounties.statusTitle")}
           </h2>
           <ol className="m-0 grid list-none grid-cols-1 p-0 md:grid-cols-5">
             {stages.map((step, index) => {
@@ -1174,7 +1177,7 @@ export function BountyDetail({
                           : "text-[#6b7066]"
                     }`}
                   >
-                    {stageLabels[step]}
+                    {t(`bounties.status.${step}`)}
                   </span>
                 </li>
               );
@@ -1189,10 +1192,10 @@ export function BountyDetail({
               <Clock3 size={16} aria-hidden="true" className="text-[#3f7a2a]" />
               <span>
                 {status === "PRE_APPROVED"
-                  ? "Optimistic challenge window"
+                  ? t("bounties.challengeWindow")
                   : status === "OPEN" || status === "CLAIMED"
-                    ? "Time to submit"
-                    : "Review window"}
+                    ? t("bounties.timeToSubmit")
+                    : t("bounties.reviewWindow")}
               </span>
               <strong className="font-mono text-[#171a15]" aria-live="polite">
                 {formatCountdown(secondsLeft)}

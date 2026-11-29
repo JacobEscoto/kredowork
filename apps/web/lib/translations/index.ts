@@ -1,13 +1,14 @@
 import { en } from "./en";
 import { es } from "./es";
+import { fr } from "./fr";
 import type { Locale, Translations } from "./types";
 
 export type { Locale };
 
-export const LOCALES: Locale[] = ["en", "es"];
+export const LOCALES: Locale[] = ["en", "es", "fr"];
 export const DEFAULT_LOCALE: Locale = "es";
 
-export const resources: Record<Locale, Translations> = { en, es };
+export const resources: Record<Locale, Translations> = { en, es, fr };
 
 /**
  * Resolve a translation string by dot-separated path.

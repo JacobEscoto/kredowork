@@ -20,6 +20,7 @@ import { SiGithub } from "@icons-pack/react-simple-icons";
 import SignOutButton from "@/components/sign-out-button";
 import Brand from "@/components/brand";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { uploadAvatar } from "@/lib/supabase/avatar";
 import { useTranslation } from "@/components/language-provider";
 import WalletConnect from "@/components/wallet-connect";
 import GitHubSignInButton from "@/components/github-sign-in-button";
@@ -36,6 +37,24 @@ const ALLOWED_MIME_TYPES = new Set([
 
 const CARD = "w-full border border-[#e6e9e3] bg-white p-4 sm:p-5";
 
+function StatusPill({ ok, label }: { ok: boolean; label: string }) {
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-medium ${
+        ok
+          ? "border-[#cfe8c4] bg-[#eef8e9] text-[#3f6f2a]"
+          : "border-[#e1e5dd] bg-[#f4f5f2] text-[#6b7066]"
+      }`}
+    >
+      <span
+        aria-hidden="true"
+        className={`size-1.75 rounded-full ${ok ? "bg-lime" : "bg-[#b4bab0]"}`}
+      />
+      {label}
+    </span>
+  );
+}
+
 export default function AccountPage() {
   const { translate: t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -51,6 +70,7 @@ export default function AccountPage() {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [linkError, setLinkError] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -129,6 +149,18 @@ export default function AccountPage() {
     };
   }, [previewUrl]);
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const err = params.get("error");
+    if (!err) return;
+    setLinkError(
+      err === "identity_already_linked"
+        ? "That GitHub account it is already linked with other profile"
+        : "Could not link GitHub. Try again.",
+    );
+    window.history.replaceState(null, "", window.location.pathname);
+  }, []);
+
   function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -156,49 +188,26 @@ export default function AccountPage() {
       let nextAvatarUrl = avatarUrl;
 
       if (selectedFile) {
-        const ext = selectedFile.name.split(".").pop()?.toLowerCase() || "png";
-        const filePath = `${user.id}/avatar-${Date.now()}.${ext}`;
-
-        const { error: uploadError } = await supabaseBrowser.storage
-          .from("avatars")
-          .upload(filePath, selectedFile, {
-            cacheControl: "3600",
-            upsert: true,
-            contentType: selectedFile.type,
-          });
-
-        if (uploadError) throw uploadError;
-
-        const { data: publicUrlData } = supabaseBrowser.storage
-          .from("avatars")
-          .getPublicUrl(filePath);
-
-        nextAvatarUrl = publicUrlData.publicUrl;
+        nextAvatarUrl = await uploadAvatar(user.id, selectedFile);
       }
 
-      const trimmedName = displayName.trim() || null;
-
-      const { error: upsertError } = await supabaseBrowser.from("users").upsert(
-        {
-          id: user.id,
-          display_name: trimmedName,
-          avatar_url: nextAvatarUrl,
-          github_username: user.githubUsername ?? null,
-          primary_wallet_pubkey: user.linkedWallet ?? null,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "id" },
-      );
-
-      if (upsertError) throw upsertError;
-
-      await supabaseBrowser.auth.updateUser({
-        data: {
-          full_name: trimmedName,
-          avatar_url: nextAvatarUrl,
-          wallet_address: user.linkedWallet ?? undefined,
-        },
+      const res = await fetch("/api/account/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          display_name: displayName.trim() || null,
+          ...(selectedFile ? { avatar_url: nextAvatarUrl } : {}),
+        }),
       });
+
+      if (!res.ok) {
+        const payload = (await res.json().catch(() => ({}))) as {
+          error?: string;
+        };
+        throw new Error(payload.error || "Profile update failed");
+      }
+
+      await supabaseBrowser.auth.refreshSession().catch(() => undefined);
 
       setAvatarUrl(nextAvatarUrl);
       setSelectedFile(null);
@@ -218,6 +227,7 @@ export default function AccountPage() {
   if (loading) return null;
 
   const hasGitHub = Boolean(user?.githubUsername || user?.email);
+  const hasWallet = Boolean(user?.linkedWallet);
   const shownAvatar = previewUrl ?? avatarUrl;
   const initials = (displayName || user?.githubUsername || "KW")
     .slice(0, 2)
@@ -234,6 +244,15 @@ export default function AccountPage() {
         <p className="mb-7 mt-4 text-sm leading-7 text-[#676c63]">
           {t("account.lede")}
         </p>
+
+        {linkError && (
+          <p
+            role="alert"
+            className="mb-4 border border-[#e3b9b2] bg-[#fbece9] p-3 text-xs leading-normal text-[#a24132]"
+          >
+            {linkError}
+          </p>
+        )}
 
         <div className="flex flex-col gap-4">
           {user && (
@@ -340,8 +359,8 @@ export default function AccountPage() {
           )}
 
           {/* GitHub */}
-          <div className="flex flex-col gap-3">
-            <div className={`${CARD} flex items-center gap-3`}>
+          <div className={`${CARD} flex flex-col gap-4`}>
+            <div className="flex items-center gap-3">
               <span
                 aria-hidden="true"
                 className="grid size-10 shrink-0 place-items-center rounded-full bg-[#f4f6f2] text-[#171a15]"
@@ -358,54 +377,68 @@ export default function AccountPage() {
                     : t("wallet.githubNotConnected")}
                 </span>
               </span>
-              <span
-                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-medium ${
+              <StatusPill
+                ok={hasGitHub}
+                label={
                   hasGitHub
-                    ? "border-[#cfe8c4] bg-[#eef8e9] text-[#3f6f2a]"
-                    : "border-[#e1e5dd] bg-[#f4f5f2] text-[#6b7066]"
-                }`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`size-1.75 rounded-full ${hasGitHub ? "bg-lime" : "bg-[#b4bab0]"}`}
-                />
-                {hasGitHub
-                  ? t("wallet.githubConnected")
-                  : t("wallet.githubNotConnected")}
-              </span>
+                    ? t("wallet.githubConnected")
+                    : t("wallet.githubNotConnected")
+                }
+              />
             </div>
 
-            {!hasGitHub && <GitHubSignInButton />}
+            {!hasGitHub && <GitHubSignInButton mode="link" />}
           </div>
 
           {/* Solana Wallet */}
           <div className={`${CARD} flex flex-col gap-4`}>
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <span className="inline-flex items-center gap-2 text-sm font-medium text-[#242820]">
-                <Wallet size={16} />
-                {t("register.solanaDevnet")}
+            <div className="flex items-center gap-3">
+              <span
+                aria-hidden="true"
+                className="grid size-10 shrink-0 place-items-center rounded-full bg-[#f4f6f2] text-[#171a15]"
+              >
+                <Wallet size={18} />
               </span>
-              {user?.linkedWallet && (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="font-mono text-xs text-[#3f6f2a]">
-                    {user.linkedWallet.slice(0, 4)}…
-                    {user.linkedWallet.slice(-4)} · {t("wallet.walletVerified")}
-                  </span>
-                  <Link
-                    href={`/profile/${user.linkedWallet}`}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-[#171a15] underline underline-offset-4 hover:opacity-75"
-                  >
-                    {t("account.viewPublicProfile")} <ExternalLink size={12} />
-                  </Link>
-                </div>
-              )}
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <strong className="truncate text-sm text-[#242820]">
+                  {t("account.walletAccount")}
+                </strong>
+                <span className="truncate text-xs text-[#6b7066]">
+                  {hasWallet ? (
+                    <span className="font-mono">
+                      {user!.linkedWallet!.slice(0, 4)}…
+                      {user!.linkedWallet!.slice(-4)}
+                    </span>
+                  ) : (
+                    t("wallet.walletNotLinked")
+                  )}
+                </span>
+              </span>
+              <StatusPill
+                ok={hasWallet}
+                label={
+                  hasWallet
+                    ? t("wallet.verifiedBadge")
+                    : t("wallet.walletNotLinked")
+                }
+              />
             </div>
-            <WalletConnect
-              variant="compact"
-              onVerified={() => {
-                void loadAccount(true);
-              }}
-            />
+
+            {hasWallet ? (
+              <Link
+                href={`/profile/${user!.linkedWallet}`}
+                className="inline-flex items-center gap-1 self-start text-xs font-medium text-[#171a15] underline underline-offset-4 hover:opacity-75"
+              >
+                {t("account.viewPublicProfile")} <ExternalLink size={12} />
+              </Link>
+            ) : (
+              <WalletConnect
+                variant="compact"
+                onVerified={() => {
+                  void loadAccount(true);
+                }}
+              />
+            )}
           </div>
         </div>
 

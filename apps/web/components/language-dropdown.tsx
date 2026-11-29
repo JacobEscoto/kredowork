@@ -9,6 +9,7 @@ import type { Locale } from "@/lib/translations";
 const LANGUAGE_OPTIONS: { value: Locale; labelKey: string }[] = [
   { value: "en", labelKey: "languages.english" },
   { value: "es", labelKey: "languages.spanish" },
+  { value: "fr", labelKey: "languages.french" },
 ];
 
 export function LanguageDropdown() {

@@ -57,12 +57,13 @@ function Field({
   required?: boolean;
   children: ReactNode;
 }) {
+  const { translate: t } = useTranslation();
   return (
     <label className="flex flex-col gap-1.5 text-xs font-medium text-[#3d4439]">
       <span className="flex items-center justify-between gap-3">
         {label}
         {required && (
-          <b className="text-xs font-normal text-[#6b7066]">Required</b>
+          <b className="text-xs font-normal text-[#6b7066]">{t("workspace.required")}</b>
         )}
       </span>
       {children}
@@ -180,8 +181,7 @@ export function WorkspaceForm() {
       };
       if (!res.ok) {
         throw new Error(
-          payload.error ||
-            "Workspace created on-chain, but metadata save failed.",
+          payload.error || t("workspace.createdFailed"),
         );
       }
 
@@ -189,7 +189,7 @@ export function WorkspaceForm() {
       router.refresh();
     } catch (err) {
       setTxError(
-        err instanceof Error ? err.message : "Failed to create workspace.",
+        err instanceof Error ? err.message : t("workspace.createFailed"),
       );
     } finally {
       setSubmitting(false);
@@ -205,12 +205,13 @@ export function WorkspaceForm() {
             id="workspace-title"
             className="m-0 text-[clamp(2.5rem,7vw,3.75rem)] font-semibold leading-none tracking-[-0.055em] text-[#171a15]"
           >
-            Create a<br />
-            workspace<span className="text-lime">.</span>
+            {t("workspace.createTitle")}
+            <br />
+            {t("workspace.createSuffix")}
+            <span className="text-lime">.</span>
           </h1>
           <p className="mb-8 mt-4 max-w-115 text-sm leading-7 text-[#5f645b] sm:text-[15px]">
-            Choose who can review contributions and set the time allowed for
-            each stage.
+            {t("workspace.intro")}
           </p>
           {!reviewed ? (
             <form
@@ -241,34 +242,33 @@ export function WorkspaceForm() {
                 setReviewed(true);
               }}
             >
-              <SectionTitle icon={FileText}>Workspace details</SectionTitle>
+              <SectionTitle icon={FileText}>{t("workspace.workspaceDetails")}</SectionTitle>
 
-              <Field label="Workspace name" required>
+              <Field label={t("workspace.workspaceName")} required>
                 <input
                   className={`${INPUT} h-11`}
                   required
                   maxLength={60}
                   value={workspaceName}
                   onChange={(e) => setWorkspaceName(e.target.value)}
-                  placeholder="e.g. Solana Core Infrastructure"
+                  placeholder={t("workspace.createTitlePlaceholder")}
                 />
               </Field>
 
-              <Field label="Description">
+              <Field label={t("workspace.description")}>
                 <textarea
                   className={`${INPUT} resize-y py-2.5`}
                   maxLength={280}
                   rows={3}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="What kind of work belongs here?"
+                  placeholder={t("workspace.descriptionPlaceholder")}
                 />
               </Field>
 
-              <SectionTitle icon={Users}>Authorized reviewers</SectionTitle>
+              <SectionTitle icon={Users}>{t("workspace.authorizedReviewers")}</SectionTitle>
               <p className="m-0 text-xs leading-6 text-[#6b7066]">
-                Add Solana addresses that can approve submissions (1 to 8,
-                unique).
+                {t("workspace.reviewerHint")}
               </p>
               <p
                 className="m-0 border border-[#e4c5a3] bg-[#fffaf4] p-3 text-xs leading-6 text-[#59442f]"
@@ -282,24 +282,24 @@ export function WorkspaceForm() {
                 {reviewers.map((reviewer, index) => (
                   <div className="flex items-center gap-2" key={index}>
                     <label className="sr-only" htmlFor={`reviewer-${index}`}>
-                      Reviewer address {index + 1}
+                      {t("workspace.reviewerAddress", { index: index + 1 })}
                     </label>
                     <input
                       className={`${INPUT} h-11 min-w-0 flex-1 font-mono`}
                       id={`reviewer-${index}`}
                       required={index === 0}
                       pattern="[1-9A-HJ-NP-Za-km-z]{32,44}"
-                      title="Enter a valid public Solana address"
+                      title={t("workspace.reviewerAddressTitle")}
                       value={reviewer}
                       onChange={(e) => updateReviewer(index, e.target.value)}
-                      placeholder="Public Solana address"
+                      placeholder={t("workspace.reviewerAddressPlaceholder")}
                       spellCheck={false}
                     />
                     {reviewers.length > 1 && (
                       <button
                         type="button"
                         className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-md border border-[#cfd5c9] bg-white text-[#6b7066] hover:border-[#e3b9b2] hover:text-[#a24132]"
-                        aria-label={`Remove reviewer ${index + 1}`}
+                        aria-label={t("workspace.removeReviewer", { index: index + 1 })}
                         onClick={() => removeReviewer(index)}
                       >
                         <Trash2 size={16} />
@@ -316,10 +316,10 @@ export function WorkspaceForm() {
                   onClick={addReviewer}
                   disabled={reviewers.length >= 8}
                 >
-                  <Plus size={16} /> Add reviewer
+                  <Plus size={16} /> {t("workspace.addReviewer")}
                 </button>
                 <label className="flex items-center justify-between gap-3 text-xs font-medium text-[#3d4439] sm:justify-end">
-                  Approval quorum
+                  {t("workspace.approvalQuorum")}
                   <input
                     className={`${INPUT} h-11 w-20 text-center`}
                     type="number"
@@ -331,23 +331,23 @@ export function WorkspaceForm() {
                 </label>
               </div>
 
-              <SectionTitle icon={Clock3}>Default time windows</SectionTitle>
+              <SectionTitle icon={Clock3}>{t("workspace.defaultTimeWindows")}</SectionTitle>
               <p className="m-0 text-xs text-[#6b7066]">
-                These values can be adjusted for each bounty.
+                {t("workspace.windowsNote")}
               </p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <HoursField
-                  label="Claim"
+                  label={t("workspace.claim")}
                   value={claimWindow}
                   onChange={setClaimWindow}
                 />
                 <HoursField
-                  label="Work"
+                  label={t("workspace.work")}
                   value={workWindow}
                   onChange={setWorkWindow}
                 />
                 <HoursField
-                  label="Review"
+                  label={t("workspace.review")}
                   value={reviewWindow}
                   onChange={setReviewWindow}
                 />
@@ -361,7 +361,7 @@ export function WorkspaceForm() {
                 className={`${BTN_PRIMARY} mt-1 self-start`}
                 type="submit"
               >
-                Review workspace
+                {t("workspace.reviewSubmit")}
                 <ArrowRight size={16} />
               </button>
             </form>
@@ -371,27 +371,28 @@ export function WorkspaceForm() {
                 ✓
               </div>
               <h2 className="m-0 text-xl font-semibold text-[#171a15]">
-                Review your workspace
+                {t("workspace.reviewYourWorkspace")}
               </h2>
               <p className="m-0 text-xs text-muted">
-                Sign with your Solana Devnet wallet to initialize this workspace
-                on-chain.
+                {t("workspace.signWalletHint")}
               </p>
               <dl className="w-full m-0 divide-y divide-line border-y border-line text-xs text-[13px]">
                 <div className="py-3 flex justify-between gap-4">
-                  <dt className="text-muted">Name</dt>
+                  <dt className="text-muted">{t("workspace.reviewName")}</dt>
                   <dd className="m-0 font-medium text-[#171a15]">
                     {workspaceName}
                   </dd>
                 </div>
                 <div className="py-3 flex justify-between gap-4">
-                  <dt className="text-muted">Reviewers (quorum {quorum})</dt>
+                  <dt className="text-muted">
+                    {t("workspace.reviewersQuorum", { quorum })}
+                  </dt>
                   <dd className="m-0 font-medium text-[#171a15]">
                     {activeReviewers.length}
                   </dd>
                 </div>
                 <div className="py-3 flex justify-between gap-4">
-                  <dt className="text-muted">Time windows</dt>
+                  <dt className="text-muted">{t("workspace.timeWindows")}</dt>
                   <dd className="m-0 font-medium text-[#171a15]">
                     {claimWindow} h claim · {workWindow} h work · {reviewWindow}{" "}
                     h review
@@ -412,8 +413,8 @@ export function WorkspaceForm() {
                     <Wallet size={16} />
                   )}
                   {submitting
-                    ? "Signing on Devnet..."
-                    : "Sign & create workspace"}
+                    ? t("workspace.signingOnDevnet")
+                    : t("workspace.signAndCreateWorkspace")}
                 </button>
                 <button
                   type="button"
@@ -421,7 +422,7 @@ export function WorkspaceForm() {
                   className={BTN_OUTLINE}
                   onClick={() => setReviewed(false)}
                 >
-                  <ArrowLeft size={16} /> Back to editing
+                  <ArrowLeft size={16} /> {t("workspace.backToEditing")}
                 </button>
               </div>
 
@@ -438,33 +439,30 @@ export function WorkspaceForm() {
         </section>
         <aside className="flex flex-col gap-5 border border-line bg-soft p-5 sm:p-7 lg:sticky lg:top-6">
           <h2 className="m-0 text-2xl font-semibold tracking-[-0.04em] leading-tight text-[#171a15]">
-            A shared place
-            <br />
-            to coordinate.
+            {t("workspace.sharedPlace")}
           </h2>
           <p className="m-0 text-xs text-[#646a60] leading-relaxed">
-            Workspaces bring tasks, reviewers, and time rules together under one
-            shared setup.
+            {t("workspace.sharedPlaceBody")}
           </p>
           <div className="flex flex-col gap-3 pt-4 border-t border-line text-xs text-[#3d4439]">
             <div className="flex items-center gap-3">
               <span className="font-mono text-[10px] text-[#528d3a]">01</span>
-              <span>Transparent reviews</span>
+              <span>{t("workspace.transparentReviews")}</span>
             </div>
             <div className="flex items-center gap-3">
               <span className="font-mono text-[10px] text-[#528d3a]">02</span>
-              <span>Workspace-defined rules</span>
+              <span>{t("workspace.workspaceDefinedRules")}</span>
             </div>
             <div className="flex items-center gap-3">
               <span className="font-mono text-[10px] text-[#528d3a]">03</span>
-              <span>Open coordination</span>
+              <span>{t("common.openCoordination")}</span>
             </div>
           </div>
           <Link
             href="/bounties/new"
             className="inline-flex items-center gap-2 text-xs font-semibold text-[#242820] no-underline pb-1 border-b border-lime self-start"
           >
-            Post a bounty <ArrowRight size={14} />
+            {t("workspace.postBounty")} <ArrowRight size={14} />
           </Link>
         </aside>
       </div>

@@ -1,4 +1,4 @@
-export type Locale = "en" | "es";
+export type Locale = "en" | "es" | "fr";
 
 export type Translations = {
   common: {
@@ -19,6 +19,7 @@ export type Translations = {
   languages: {
     english: string;
     spanish: string;
+    french: string;
   };
   nav: {
     about: string;
@@ -82,6 +83,53 @@ export type Translations = {
     proofEscrow: string;
     proofAria: string;
     footerBuilt: string;
+    clearSearch: string;
+    createTitle: string;
+    createLede: string;
+    createImpact: string;
+    noWorkspacesTitle: string;
+    noWorkspacesBody: string;
+    createWorkspace: string;
+    defineWork: string;
+    taskTitle: string;
+    taskTitlePlaceholder: string;
+    workspaceLabel: string;
+    summary: string;
+    summaryPlaceholder: string;
+    acceptanceCriteria: string;
+    acceptanceHint: string;
+    acceptancePlaceholder: string;
+    specHashLong: string;
+    specHash: string;
+    specHashPending: string;
+    rewardAndDeadline: string;
+    rewardInEscrow: string;
+    deadline: string;
+    reviewBeforeSigning: string;
+    reviewBody: string;
+    taskLabel: string;
+    fee: string;
+    copySpecHash: string;
+    signAndFund: string;
+    signingEscrow: string;
+    backToEditing: string;
+    reviewBounty: string;
+    verifiableTitle: string;
+    verifiableBody: string;
+    proofHashed: string;
+    proofReward: string;
+    proofDeadline: string;
+    required: string;
+    workspaceRequired: string;
+    workspaceNotFound: string;
+    workspacePaused: string;
+    rewardMustBePositive: string;
+    createdFailed: string;
+    publishFailed: string;
+    statusTitle: string;
+    challengeWindow: string;
+    timeToSubmit: string;
+    reviewWindow: string;
     status: {
       OPEN: string;
       CLAIMED: string;
@@ -146,6 +194,9 @@ export type Translations = {
     saveError: string;
     invalidImage: string;
     viewPublicProfile: string;
+    editProfile: string;
+    cancel: string;
+    walletAccount: string;
   };
   register: {
     enter: string;
@@ -167,6 +218,44 @@ export type Translations = {
     independentReviewers: string;
     reviewersInvalid: string;
     windowsInvalid: string;
+    intro: string;
+    required: string;
+    workspaceDetails: string;
+    workspaceName: string;
+    description: string;
+    descriptionPlaceholder: string;
+    authorizedReviewers: string;
+    reviewerHint: string;
+    reviewerAddress: string;
+    reviewerAddressTitle: string;
+    reviewerAddressPlaceholder: string;
+    removeReviewer: string;
+    addReviewer: string;
+    defaultTimeWindows: string;
+    windowsNote: string;
+    claim: string;
+    work: string;
+    review: string;
+    approvalQuorum: string;
+    reviewSubmit: string;
+    signingOnDevnet: string;
+    signAndCreateWorkspace: string;
+    backToEditing: string;
+    reviewYourWorkspace: string;
+    signWalletHint: string;
+    reviewersQuorum: string;
+    timeWindows: string;
+    transparentReviews: string;
+    workspaceDefinedRules: string;
+    createTitle: string;
+    createTitlePlaceholder: string;
+    createSuffix: string;
+    sharedPlace: string;
+    sharedPlaceBody: string;
+    postBounty: string;
+    reviewName: string;
+    createFailed: string;
+    createdFailed: string;
   };
   wallet: {
     pickerAria: string;
@@ -185,13 +274,39 @@ export type Translations = {
     githubConnected: string;
     githubNotConnected: string;
     initializeReputation: string;
+    signingUnsupported: string;
+    signatureMissing: string;
+    verificationFailed: string;
+    copyAddress: string;
+    verifiedBadge: string;
+    walletNotLinked: string;
   };
   auth: {
     githubSignInFailed: string;
     githubProfileUnavailable: string;
+    githubHint: string;
     signOutFailed: string;
     signingOut: string;
     signOut: string;
+  };
+  reputation: {
+    allBounties: string;
+    contributor: string;
+    newContributor: string;
+    onChainActivity: string;
+    bountiesCompleted: string;
+    earned: string;
+    releasedFromEscrow: string;
+    reviewsActivity: string;
+    recordedOnProfile: string;
+    authorizedReviewerActivity: string;
+    workThatSpeaksForItself: string;
+    countsReflect: string;
+    exploreOpenBounties: string;
+    noActivityYet: string;
+    noActivityHint: string;
+    initPending: string;
+    noProfileYet: string;
   };
   notFound: {
     code: string;

@@ -196,7 +196,7 @@ export default function BountyExplorer({ bounties }: { bounties: Bounty[] }) {
               <button
                 type="button"
                 onClick={() => setQuery("")}
-                aria-label="Clear search"
+                aria-label={t("bounties.clearSearch")}
                 className="absolute right-2 grid size-10 cursor-pointer place-items-center rounded-md border-0 bg-transparent text-[#6b7066] hover:bg-[#f1f3ee] hover:text-[#171a15] focus-visible:outline-2 focus-visible:outline-lime"
               >
                 <X size={18} aria-hidden="true" />

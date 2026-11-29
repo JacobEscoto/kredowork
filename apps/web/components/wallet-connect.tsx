@@ -94,7 +94,7 @@ export default function WalletConnect({
           | undefined;
 
         if (!signMessage) {
-          throw new Error("This wallet does not support message signing.");
+          throw new Error(t("wallet.signingUnsupported"));
         }
 
         const timestamp = new Date().toISOString();
@@ -104,7 +104,7 @@ export default function WalletConnect({
           message: new TextEncoder().encode(challenge),
         });
         const signature = signed[0]?.signature;
-        if (!signature) throw new Error("Wallet did not return a signature.");
+        if (!signature) throw new Error(t("wallet.signatureMissing"));
 
         let binary = "";
         for (const byte of signature) binary += String.fromCharCode(byte);
@@ -124,7 +124,7 @@ export default function WalletConnect({
           error?: string;
         };
         if (!response.ok) {
-          throw new Error(payload.error || "Wallet verification failed.");
+          throw new Error(payload.error || t("wallet.verificationFailed"));
         }
 
         setWalletVerified(true);

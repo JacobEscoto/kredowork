@@ -25,6 +25,8 @@ import {
 import { SiGithub } from "@icons-pack/react-simple-icons";
 import type { ReputationMetrics, WalletPublicProfile } from "@/lib/marketplace";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { uploadAvatar } from "@/lib/supabase/avatar";
+import { useTranslation } from "@/components/language-provider";
 import { BTN_PRIMARY, CARD, INPUT, PAGE_MAIN } from "@/lib/ui";
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
@@ -45,6 +47,7 @@ export function ReputationProfile({
   initialUserProfile?: WalletPublicProfile;
 }) {
   const router = useRouter();
+  const { translate: t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [authUserId, setAuthUserId] = useState<string | null>(
@@ -130,7 +133,7 @@ export function ReputationProfile({
     if (!ALLOWED_MIME_TYPES.has(file.type) || file.size > MAX_AVATAR_BYTES) {
       setFeedback({
         type: "error",
-        text: "Please choose a JPG, PNG, WebP, or GIF image under 2 MB.",
+        text: t("account.invalidImage"),
       });
       e.target.value = "";
       return;
@@ -151,50 +154,27 @@ export function ReputationProfile({
 
     try {
       let nextAvatarUrl = avatarUrl;
-
       if (selectedFile) {
-        const ext = selectedFile.name.split(".").pop()?.toLowerCase() || "png";
-        const filePath = `${authUserId}/avatar-${Date.now()}.${ext}`;
-
-        const { error: uploadError } = await supabaseBrowser.storage
-          .from("avatars")
-          .upload(filePath, selectedFile, {
-            cacheControl: "3600",
-            upsert: true,
-            contentType: selectedFile.type,
-          });
-
-        if (uploadError) throw uploadError;
-
-        const { data: publicUrlData } = supabaseBrowser.storage
-          .from("avatars")
-          .getPublicUrl(filePath);
-
-        nextAvatarUrl = publicUrlData.publicUrl;
+        nextAvatarUrl = await uploadAvatar(authUserId, selectedFile);
       }
 
-      const trimmedName = displayName.trim() || null;
-
-      const { error: upsertError } = await supabaseBrowser.from("users").upsert(
-        {
-          id: authUserId,
-          display_name: trimmedName,
-          avatar_url: nextAvatarUrl,
-          primary_wallet_pubkey: wallet,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "id" },
-      );
-
-      if (upsertError) throw upsertError;
-
-      await supabaseBrowser.auth.updateUser({
-        data: {
-          full_name: trimmedName,
-          avatar_url: nextAvatarUrl,
-          wallet_address: wallet,
-        },
+      const res = await fetch("/api/account/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          display_name: displayName.trim() || null,
+          ...(selectedFile ? { avatar_url: nextAvatarUrl } : {}),
+        }),
       });
+
+      if (!res.ok) {
+        const payload = (await res.json().catch(() => ({}))) as {
+          error?: string;
+        };
+        throw new Error(payload.error || "Could not save profile.");
+      }
+
+      await supabaseBrowser.auth.refreshSession().catch(() => undefined);
 
       setAvatarUrl(nextAvatarUrl);
       setSelectedFile(null);
@@ -238,7 +218,9 @@ export function ReputationProfile({
   const headingName =
     displayName.trim() ||
     (githubUsername ? `@${githubUsername}` : null) ||
-    (hasActivity ? "KredoWork contributor" : "New contributor");
+    (hasActivity
+      ? t("reputation.contributor")
+      : t("reputation.newContributor"));
 
   return (
     <main className={PAGE_MAIN}>
@@ -248,7 +230,7 @@ export function ReputationProfile({
           href="/bounties"
           className="inline-flex items-center gap-2 text-xs text-[#71766e] no-underline hover:text-[#171a15]"
         >
-          <ArrowLeft size={15} /> All bounties
+          <ArrowLeft size={15} /> {t("reputation.allBounties")}
         </Link>
 
         <section className="flex flex-wrap items-center gap-5 border-b border-line py-8">
@@ -285,7 +267,7 @@ export function ReputationProfile({
               <button
                 type="button"
                 onClick={() => void copyWallet()}
-                aria-label="Copy wallet address"
+                aria-label={t("wallet.copyAddress")}
                 className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded border border-line bg-white text-[#41463d] hover:border-[#171a15]"
               >
                 {copied ? <Check size={13} /> : <Copy size={13} />}
@@ -296,7 +278,7 @@ export function ReputationProfile({
           <div className="flex flex-wrap items-center gap-2.5">
             {hasActivity && (
               <span className="inline-flex items-center gap-1.5 border border-[#cfe3c5] bg-[#f0f5ec] px-2.5 py-1 text-[11px] font-medium text-[#4d8437]">
-                <BadgeCheck size={15} /> On-chain activity
+                <BadgeCheck size={15} /> {t("reputation.onChainActivity")}
               </span>
             )}
 
@@ -311,11 +293,11 @@ export function ReputationProfile({
               >
                 {editing ? (
                   <>
-                    <X size={14} /> Cancel
+                    <X size={14} /> {t("account.cancel")}
                   </>
                 ) : (
                   <>
-                    <Pencil size={14} /> Edit profile
+                    <Pencil size={14} /> {t("account.editProfile")}
                   </>
                 )}
               </button>
@@ -343,7 +325,7 @@ export function ReputationProfile({
             className={`${CARD} mt-6 flex flex-col gap-5`}
           >
             <h2 className="m-0 text-base font-semibold text-[#171a15]">
-              Edit public profile
+              {t("account.editProfile")}
             </h2>
 
             <div className="flex items-center gap-4">
@@ -382,22 +364,22 @@ export function ReputationProfile({
                   className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-md border border-[#cfd5c9] bg-white px-3 text-xs font-medium text-[#171a15] hover:border-[#171a15]"
                 >
                   <Camera size={14} />
-                  Change profile photo
+                  {t("account.changePhoto")}
                 </button>
                 <span className="text-xs text-[#6b7066]">
-                  JPG, PNG, WebP, or GIF up to 2 MB.
+                  {t("account.photoHint")}
                 </span>
               </div>
             </div>
 
             <label className="flex flex-col gap-1.5 text-xs font-medium text-[#242820]">
-              Display name
+              {t("account.displayNameLabel")}
               <input
                 type="text"
                 maxLength={60}
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="Your name or builder handle"
+                placeholder={t("account.displayNamePlaceholder")}
                 className={`${INPUT} h-11`}
               />
             </label>
@@ -407,12 +389,12 @@ export function ReputationProfile({
                 {saving ? (
                   <>
                     <LoaderCircle size={15} className="animate-spin" />
-                    Saving...
+                    {t("account.saving")}
                   </>
                 ) : (
                   <>
                     <Check size={15} />
-                    Save profile
+                    {t("account.saveChanges")}
                   </>
                 )}
               </button>
@@ -428,17 +410,19 @@ export function ReputationProfile({
             <div className="grid grid-cols-3 gap-4 border-b border-line py-8 max-[760px]:grid-cols-1">
               <article className="flex flex-col gap-1.5 border border-line bg-white p-5">
                 <span className="text-[11px] text-muted">
-                  Bounties completed
+                  {t("reputation.bountiesCompleted")}
                 </span>
                 <strong className="text-[28px] font-semibold tracking-[-1px] text-[#171a15]">
                   {profile?.bounties_completed ?? 0}
                 </strong>
                 <small className="text-[11px] text-[#8a8e85]">
-                  Recorded on this wallet&apos;s profile
+                  {t("reputation.recordedOnProfile")}
                 </small>
               </article>
               <article className="flex flex-col gap-1.5 border border-line bg-white p-5">
-                <span className="text-[11px] text-muted">Earned</span>
+                <span className="text-[11px] text-muted">
+                  {t("reputation.earned")}
+                </span>
                 <strong className="text-[28px] font-semibold tracking-[-1px] text-[#171a15]">
                   {(
                     Number(profile?.total_earned_lamports ?? 0) / 1_000_000_000
@@ -446,12 +430,12 @@ export function ReputationProfile({
                   <em className="not-italic text-sm text-[#548f3c]">SOL</em>
                 </strong>
                 <small className="text-[11px] text-[#8a8e85]">
-                  Released from escrow
+                  {t("reputation.releasedFromEscrow")}
                 </small>
               </article>
               <article className="flex flex-col gap-1.5 border border-line bg-white p-5">
                 <span className="text-[11px] text-muted">
-                  Reviews &amp; arbitrations
+                  {t("reputation.reviewsActivity")}
                 </span>
                 <strong className="text-[28px] font-semibold tracking-[-1px] text-[#171a15]">
                   {(profile?.reviews_completed ?? 0) +
@@ -466,18 +450,17 @@ export function ReputationProfile({
             <section className="flex flex-col items-start gap-4 py-8">
               <div>
                 <h2 className="m-0 mt-1 text-xl font-semibold tracking-[-0.5px] text-[#171a15]">
-                  Work that speaks for itself
+                  {t("reputation.workThatSpeaksForItself")}
                 </h2>
               </div>
               <p className="m-0 max-w-135 text-xs leading-relaxed text-[#646a60]">
-                Counts reflect verified Solana Devnet settlements and on-chain
-                reputation state for this wallet.
+                {t("reputation.countsReflect")}
               </p>
               <Link
                 href="/bounties"
                 className="inline-flex min-h-10.5 items-center gap-2 bg-[#171a15] px-4 text-xs text-white no-underline transition-colors duration-180 hover:bg-[#30372c]"
               >
-                Explore open bounties <ArrowUpRight size={15} />
+                {t("reputation.exploreOpenBounties")} <ArrowUpRight size={15} />
               </Link>
             </section>
           </>
@@ -487,12 +470,10 @@ export function ReputationProfile({
               <CircleUserRound size={24} />
             </span>
             <h2 className="m-0 text-lg font-semibold text-[#171a15]">
-              No reputation activity yet
+              {t("reputation.noActivityYet")}
             </h2>
             <p className="m-0 max-w-115 text-xs leading-relaxed text-[#646a60]">
-              This wallet&apos;s reputation metrics will appear automatically
-              after its first bounty is completed, reviewed, or arbitrated on
-              Devnet.
+              {t("reputation.noActivityHint")}
             </p>
             <Link
               href="/bounties"

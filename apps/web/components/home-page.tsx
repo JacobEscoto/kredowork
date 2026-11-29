@@ -142,7 +142,7 @@ export default function HomePage({
 
       {/* Protocol Guarantees Strip */}
       <section
-        aria-label="Protocol guarantees"
+        aria-label={t("bounties.proofAria")}
         className="grid grid-cols-1 divide-y divide-line border-b border-line sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x"
       >
         <div className="py-6 lg:pr-6">
