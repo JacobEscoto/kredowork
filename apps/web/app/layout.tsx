@@ -11,16 +11,7 @@ const siteDescription =
 
 const schibstedGroteskSans = localFont({
   src: "./fonts/SchibstedGrotesk/SchibstedGrotesk-VariableFont_wght.woff2",
-  weight: "400 700",
-  style: "normal",
-  display: "swap",
-  variable: "--font-headings",
-  preload: true,
-});
-
-const plusJakartaSans = localFont({
-  src: "./fonts/PlusJakartaSans/PlusJakartaSans-VariableFont_wght.woff2",
-  weight: "400 600 700",
+  weight: "400",
   style: "normal",
   display: "swap",
   variable: "--font-sans",
@@ -96,7 +87,7 @@ export default function RootLayout({
       <head>
       </head>
       <body
-        className={`${schibstedGroteskSans.className} ${plusJakartaSans.className} ${azeretMono.className} antialiased`}
+        className={`${schibstedGroteskSans.className} ${azeretMono.className} antialiased`}
       >
         <LanguageProvider>{children}</LanguageProvider>
         {process.env.NODE_ENV === "production" && <Analytics />}

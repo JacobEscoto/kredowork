@@ -22,9 +22,8 @@
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-soft: var(--soft);
-  --font-headings:
-    "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-headings: var(--font-sans);
+  --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Azeret Mono", ui-monospace, SFMono-Regular, monospace;
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -56,7 +55,7 @@
   h5,
   h6 {
     font-family: var(--font-headings);
-    font-weight: 700;
+    font-weight: 400;
     letter-spacing: -0.02em;
   }
 
