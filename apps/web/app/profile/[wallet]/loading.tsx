@@ -1,16 +1,21 @@
+"use client";
+
 import SiteHeader from "@/components/site-header";
+import { useTranslation } from "@/components/language-provider";
 import { PAGE_MAIN } from "@/lib/ui";
 
 export default function ProfileLoading() {
+  const { translate: t } = useTranslation();
+
   return (
     <main className={PAGE_MAIN}>
       <SiteHeader />
       <section
         aria-busy="true"
-        aria-label="Loading profile"
+        aria-label={t("common.loadingProfile")}
         className="mx-auto w-full max-w-230 flex-1 py-10 sm:py-12"
       >
-        <span className="sr-only">Loading profile</span>
+        <span className="sr-only">{t("common.loadingProfile")}</span>
         <div className="h-4 w-32 animate-pulse rounded bg-[#eef0ec]" />
         <div className="flex min-h-33 flex-wrap items-center gap-5 border-b border-line py-8">
           <div className="size-16 shrink-0 animate-pulse rounded-full bg-[#e9ece6]" />

@@ -16,6 +16,8 @@ export const en = {
     openCoordination: "Clear scope. Guaranteed payouts.",
     builtForMaintainers: "Built for builders and teams shipping open software.",
     brandHome: "KredoWork home",
+    loadingTasks: "Loading tasks",
+    loadingProfile: "Loading profile",
   },
   languages: {
     english: "English",

@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type SyntheticEvent } from "react";
-import { supabaseBrowser } from "@/lib/supabase/client";
 import {
   ArrowLeft,
   Check,
@@ -212,9 +211,11 @@ function StatusBadge({ status }: { status: BountyStatus }) {
 export function BountyDetail({
   bounty,
   chainRecord,
+  accountWalletVerified,
 }: {
   bounty: Bounty;
   chainRecord?: BountyChainRecord | null;
+  accountWalletVerified: boolean;
 }) {
   const { translate: t } = useTranslation();
   const router = useRouter();
@@ -238,8 +239,6 @@ export function BountyDetail({
   const [hashCopied, setHashCopied] = useState(false);
 
   const [walletPair, setWalletPair] = useState<WalletAccountPair | null>(null);
-  const [accountWalletVerified, setAccountWalletVerified] = useState(false);
-  const [walletStatusLoaded, setWalletStatusLoaded] = useState(false);
   const [workspaceReviewers, setWorkspaceReviewers] = useState<string[]>([]);
   const [onChainClaimant, setOnChainClaimant] = useState<string | null>(
     chainRecord?.contributor_pubkey ?? null,
@@ -258,38 +257,6 @@ export function BountyDetail({
   const [arbiter3, setArbiter3] = useState("");
   const [defenseUrl, setDefenseUrl] = useState("");
   const [defenseNotes, setDefenseNotes] = useState("");
-
-  useEffect(() => {
-    let isActive = true;
-
-    async function loadVerifiedWallet() {
-      try {
-        const { data } = await supabaseBrowser.auth.getUser();
-        const userId = data.user?.id;
-        if (!userId) return;
-
-        const { data: identity } = await supabaseBrowser
-          .from("user_identities")
-          .select("provider_subject")
-          .eq("user_id", userId)
-          .eq("provider", "solana_wallet")
-          .maybeSingle();
-
-        if (isActive) {
-          setAccountWalletVerified(Boolean(identity?.provider_subject));
-        }
-      } catch {
-        if (isActive) setAccountWalletVerified(false);
-      } finally {
-        if (isActive) setWalletStatusLoaded(true);
-      }
-    }
-
-    void loadVerifiedWallet();
-    return () => {
-      isActive = false;
-    };
-  }, []);
 
   // Real-time clock and auto-unlock when the optimistic window expires
   useEffect(() => {
@@ -1099,7 +1066,7 @@ export function BountyDetail({
       {/* Header */}
       <SiteHeader
         actions={
-          walletStatusLoaded && !accountWalletVerified ? (
+          !accountWalletVerified ? (
             <button
               type="button"
               onClick={() =>

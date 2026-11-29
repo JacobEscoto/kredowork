@@ -15,6 +15,8 @@ export type Translations = {
     openCoordination: string;
     builtForMaintainers: string;
     brandHome: string;
+    loadingTasks: string;
+    loadingProfile: string;
   };
   languages: {
     english: string;

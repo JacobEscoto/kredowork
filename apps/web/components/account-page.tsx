@@ -230,10 +230,10 @@ export default function AccountPage() {
         <SiteHeader />
         <section
           aria-busy="true"
-          aria-label={t("account.profile")}
+          aria-label={t("common.loadingProfile")}
           className="mx-auto flex w-full max-w-160 flex-1 flex-col py-10 sm:py-14 lg:py-16"
         >
-          <span className="sr-only">{t("account.profile")}</span>
+          <span className="sr-only">{t("common.loadingProfile")}</span>
           <div className="h-12 w-64 animate-pulse bg-[#e9ece6] sm:h-16" />
           <div className="mt-4 h-4 w-full max-w-110 animate-pulse bg-[#eef0ec]" />
           <div className="mt-7 flex flex-col gap-4">

@@ -1,12 +1,17 @@
+"use client";
+
 import SiteHeader from "@/components/site-header";
+import { useTranslation } from "@/components/language-provider";
 import { PAGE_MAIN } from "@/lib/ui";
 
 export default function BountiesLoading() {
+  const { translate: t } = useTranslation();
+
   return (
     <main className={PAGE_MAIN}>
       <SiteHeader />
       <section className="flex flex-1 flex-col py-10 sm:py-12" aria-busy="true">
-        <span className="sr-only">Loading tasks</span>
+        <span className="sr-only">{t("common.loadingTasks")}</span>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="h-9 w-56 animate-pulse bg-[#e9ece6]" />
           <div className="h-11 w-36 animate-pulse rounded-md bg-[#e9ece6]" />

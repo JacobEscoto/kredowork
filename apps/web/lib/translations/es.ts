@@ -17,6 +17,8 @@ export const es = {
     builtForMaintainers:
       "Hecho para quienes construyen y mantienen software abierto.",
     brandHome: "KredoWork inicio",
+    loadingTasks: "Cargando tareas",
+    loadingProfile: "Cargando perfil",
   },
   languages: {
     english: "English",
