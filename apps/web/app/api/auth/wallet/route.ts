@@ -287,6 +287,27 @@ export async function POST(request: Request) {
     );
   }
 
+  const { data: savedProfile } = await supabaseAdmin
+    .from("users")
+    .select("display_name")
+    .eq("id", userId)
+    .maybeSingle();
+  if (savedProfile?.display_name) {
+    const { error: metadataError } = await supabaseAdmin.auth.admin.updateUserById(
+      userId,
+      {
+        user_metadata: {
+          ...(user?.user_metadata ?? {}),
+          wallet_address: address,
+          full_name: savedProfile.display_name,
+        },
+      },
+    );
+    if (metadataError) {
+      console.error("Wallet profile metadata sync failed:", metadataError);
+    }
+  }
+
   const { error: identityError } = await supabaseAdmin
     .from("user_identities")
     .upsert(
