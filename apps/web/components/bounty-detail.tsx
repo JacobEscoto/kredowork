@@ -1065,30 +1065,8 @@ export function BountyDetail({
     <main className="mx-auto flex min-h-dvh w-full max-w-360 flex-col px-4 sm:px-6 md:px-8 lg:px-[6.25%]">
       {/* Header */}
       <SiteHeader
-        actions={
-          !accountWalletVerified ? (
-            <button
-              type="button"
-              onClick={() =>
-                void ensureWallet().catch((e) =>
-                  setErrorMessage(
-                    e instanceof Error
-                      ? e.message
-                      : t("bountyDetail.errWalletError"),
-                  ),
-                )
-              }
-              className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md bg-[#171a15] px-3 text-xs font-medium text-white transition-colors hover:bg-[#30372c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime sm:px-3.5"
-            >
-              <Wallet size={16} aria-hidden="true" />
-              <span className="hidden sm:inline">
-                {walletPair
-                  ? shortKey(walletPair.account.address)
-                  : t("wallet.connectWallet")}
-              </span>
-            </button>
-          ) : null
-        }
+        connectedWalletAddress={walletPair?.account.address ?? null}
+        accountWalletVerified={accountWalletVerified}
       />
 
       <div className="mx-auto w-full max-w-260 flex-1 py-6 sm:py-10">
@@ -1254,38 +1232,108 @@ export function BountyDetail({
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,0.8fr)]">
           <div className="flex min-w-0 flex-col gap-6">
             {/* Actions */}
-            <section className={CARD} aria-labelledby="action-title">
-              <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <h2
-                  id="action-title"
-                  className="m-0 text-lg font-semibold font-headings text-[#171a15]"
-                >
-                  {t("bountyDetail.actionsTitle")}
-                </h2>
-                <label className="flex flex-col gap-1.5 text-xs text-[#6b7066] sm:items-end">
-                  {t("bountyDetail.actingAs")}
-                  <select
-                    className="h-11 w-full rounded-md border border-[#cfd5c9] bg-white px-3 text-base text-[#171a15] focus:border-[#171a15] focus:outline-none focus:ring-2 focus:ring-lime/40 sm:w-auto sm:text-sm"
-                    value={role}
-                    onChange={(event) =>
-                      setRole(event.target.value as ActiveRole)
-                    }
+            <section
+              className={`${CARD} flex flex-col gap-5`}
+              aria-labelledby="action-title"
+            >
+              <h2
+                id="action-title"
+                className="m-0 text-lg font-semibold font-headings text-[#171a15]"
+              >
+                {t("bountyDetail.actionsTitle")}
+              </h2>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="rounded-md border border-line bg-soft p-4">
+                  <label
+                    htmlFor="acting-as"
+                    className="flex flex-col gap-2 text-xs font-medium text-[#6b7066]"
                   >
-                    <option value="contributor">
-                      {t("bountyDetail.roleContributor")}
-                    </option>
-                    <option value="reviewer">
-                      {t("bountyDetail.roleReviewer")}
-                    </option>
-                    <option value="public">
-                      {t("bountyDetail.rolePublic")}
-                    </option>
-                    <option value="sponsor">
-                      {t("bountyDetail.roleSponsor")}
-                    </option>
-                  </select>
-                </label>
+                    <span>{t("bountyDetail.actingAs")}</span>
+                    <select
+                      id="acting-as"
+                      className="h-11 w-full rounded-md border border-[#cfd5c9] bg-white px-3 text-base text-[#171a15] focus:border-[#171a15] focus:outline-none focus:ring-2 focus:ring-lime/40 sm:text-sm"
+                      value={role}
+                      onChange={(event) =>
+                        setRole(event.target.value as ActiveRole)
+                      }
+                    >
+                      <option value="contributor">
+                        {t("bountyDetail.roleContributor")}
+                      </option>
+                      <option value="reviewer">
+                        {t("bountyDetail.roleReviewer")}
+                      </option>
+                      <option value="public">
+                        {t("bountyDetail.rolePublic")}
+                      </option>
+                      <option value="sponsor">
+                        {t("bountyDetail.roleSponsor")}
+                      </option>
+                    </select>
+                  </label>
+                </div>
+
+                <div
+                  className="flex min-w-0 items-center justify-between gap-3 rounded-md border border-line bg-soft p-4"
+                  role="status"
+                  aria-live="polite"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      className={`grid size-9 shrink-0 place-items-center rounded-md ${
+                        walletPair || accountWalletVerified
+                          ? "bg-[#eaf3e4] text-[#3f7a2a]"
+                          : "bg-white text-[#6b7066]"
+                      }`}
+                      aria-hidden="true"
+                    >
+                      {walletPair || accountWalletVerified ? (
+                        <Check size={17} />
+                      ) : (
+                        <Wallet size={17} />
+                      )}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="m-0 text-xs text-[#6b7066]">
+                        {t("wallet.connectionStatus")}
+                      </p>
+                      <p className="m-0 truncate text-sm font-semibold text-[#171a15]">
+                        {walletPair
+                          ? t("wallet.connected")
+                          : accountWalletVerified
+                            ? t("wallet.verifiedOnAccount")
+                            : t("wallet.notConnected")}
+                      </p>
+                      {walletPair && (
+                        <code className="block truncate font-mono text-xs tabular-nums text-[#5f645b]">
+                          {shortKey(walletPair.account.address)}
+                        </code>
+                      )}
+                    </div>
+                  </div>
+                  {!walletPair && !accountWalletVerified && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void ensureWallet().catch((error) =>
+                          setErrorMessage(
+                            error instanceof Error
+                              ? error.message
+                              : t("bountyDetail.errWalletError"),
+                          ),
+                        )
+                      }
+                      className="inline-flex min-h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md border border-[#171a15] bg-white px-3 text-xs font-semibold text-[#171a15] transition-colors hover:bg-[#f1f3ee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+                    >
+                      <Wallet size={15} aria-hidden="true" />
+                      {t("wallet.connectWallet")}
+                    </button>
+                  )}
+                </div>
               </div>
+
+              <div className="border-t border-line pt-5">
 
               {(status === "OPEN" || status === "REJECTED") &&
                 role === "contributor" && (
@@ -1523,6 +1571,8 @@ export function BountyDetail({
                 </div>
               )}
 
+              </div>
+
               {feedback && (
                 <p
                   role="status"
@@ -1614,32 +1664,78 @@ export function BountyDetail({
                       />
                     </label>
 
-                    <div className="flex w-full flex-col gap-2">
-                      <span className="text-xs font-medium text-[#3d4439]">
+                    <fieldset className="flex w-full flex-col gap-3 rounded-md border border-line bg-soft p-4">
+                      <legend className="sr-only">
                         {t("bountyDetail.arbiterPanelLabel")}
-                      </span>
-                      <input
-                        className={`${INPUT} h-11 font-mono`}
-                        required
-                        placeholder={t("bountyDetail.arbiter1Placeholder")}
-                        value={arbiter1}
-                        onChange={(e) => setArbiter1(e.target.value)}
-                      />
-                      <input
-                        className={`${INPUT} h-11 font-mono`}
-                        required
-                        placeholder={t("bountyDetail.arbiter2Placeholder")}
-                        value={arbiter2}
-                        onChange={(e) => setArbiter2(e.target.value)}
-                      />
-                      <input
-                        className={`${INPUT} h-11 font-mono`}
-                        required
-                        placeholder={t("bountyDetail.arbiter3Placeholder")}
-                        value={arbiter3}
-                        onChange={(e) => setArbiter3(e.target.value)}
-                      />
-                    </div>
+                      </legend>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[#3d4439]">
+                          {t("bountyDetail.arbiterPanelLabel")}
+                        </span>
+                        <span className="font-mono text-xs tabular-nums text-[#6b7066]">
+                          {t("bountyDetail.arbiterSlotsRequired")}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                        <label
+                          htmlFor="dispute-arbiter-1"
+                          className="flex min-w-0 flex-col gap-1.5 text-xs font-medium text-[#3d4439]"
+                        >
+                          <span className="flex items-center gap-2">
+                            <span className="font-mono tabular-nums text-[#6b7066]">
+                              01 / 03
+                            </span>
+                            {t("bountyDetail.arbiter1Placeholder")}
+                          </span>
+                          <input
+                            id="dispute-arbiter-1"
+                            className={`${INPUT} h-11 min-w-0 font-mono`}
+                            required
+                            placeholder={t("bountyDetail.arbiter1Placeholder")}
+                            value={arbiter1}
+                            onChange={(event) => setArbiter1(event.target.value)}
+                          />
+                        </label>
+                        <label
+                          htmlFor="dispute-arbiter-2"
+                          className="flex min-w-0 flex-col gap-1.5 text-xs font-medium text-[#3d4439]"
+                        >
+                          <span className="flex items-center gap-2">
+                            <span className="font-mono tabular-nums text-[#6b7066]">
+                              02 / 03
+                            </span>
+                            {t("bountyDetail.arbiter2Placeholder")}
+                          </span>
+                          <input
+                            id="dispute-arbiter-2"
+                            className={`${INPUT} h-11 min-w-0 font-mono`}
+                            required
+                            placeholder={t("bountyDetail.arbiter2Placeholder")}
+                            value={arbiter2}
+                            onChange={(event) => setArbiter2(event.target.value)}
+                          />
+                        </label>
+                        <label
+                          htmlFor="dispute-arbiter-3"
+                          className="flex min-w-0 flex-col gap-1.5 text-xs font-medium text-[#3d4439]"
+                        >
+                          <span className="flex items-center gap-2">
+                            <span className="font-mono tabular-nums text-[#6b7066]">
+                              03 / 03
+                            </span>
+                            {t("bountyDetail.arbiter3Placeholder")}
+                          </span>
+                          <input
+                            id="dispute-arbiter-3"
+                            className={`${INPUT} h-11 min-w-0 font-mono`}
+                            required
+                            placeholder={t("bountyDetail.arbiter3Placeholder")}
+                            value={arbiter3}
+                            onChange={(event) => setArbiter3(event.target.value)}
+                          />
+                        </label>
+                      </div>
+                    </fieldset>
 
                     <button
                       type="submit"
@@ -1661,131 +1757,202 @@ export function BountyDetail({
                 {/* Step 2: active dispute on-chain */}
                 {disputeAccount && (
                   <div className="flex flex-col gap-5">
-                    <dl className="m-0 grid grid-cols-1 gap-3 border-y border-line py-4 text-xs sm:grid-cols-3">
-                      <div>
-                        <dt className="text-[#6b7066]">
-                          {t("bountyDetail.challengerLabel")}
-                        </dt>
-                        <dd className="m-0 mt-1 font-mono font-medium text-[#171a15]">
-                          {shortKey(String(disputeAccount.challenger))}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-[#6b7066]">
-                          {t("bountyDetail.respondentLabel")}
-                        </dt>
-                        <dd className="m-0 mt-1 font-mono font-medium text-[#171a15]">
-                          {shortKey(String(disputeAccount.respondent))}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-[#6b7066]">
-                          {t("bountyDetail.arbiterVotesLabel")}
-                        </dt>
-                        <dd className="m-0 mt-1 font-semibold text-[#171a15]">
-                          {t("bountyDetail.arbiterVotesValue", {
-                            challenger: String(disputeAccount.votesForChallenger),
-                            respondent: String(disputeAccount.votesForRespondent),
-                          })}
-                        </dd>
-                      </div>
-                    </dl>
-
-                    <div className="flex flex-col gap-1.5 text-xs">
-                      <span className="font-medium text-[#3d4439]">
-                        {t("bountyDetail.assignedArbitersLabel")}
-                      </span>
-                      <div className="flex flex-wrap gap-2">
-                        {disputeAccount.arbiters.map((arb, i) => (
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <section className="rounded-md border border-line bg-soft p-4">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <h3 className="m-0 text-sm font-semibold text-[#171a15]">
+                              {t("bountyDetail.challengerLabel")}
+                            </h3>
+                            <code className="mt-1 block truncate font-mono text-xs text-[#5f645b]">
+                              {shortKey(String(disputeAccount.challenger))}
+                            </code>
+                          </div>
                           <span
-                            key={i}
-                            className="rounded border border-line bg-soft px-2.5 py-1 font-mono text-[11px] text-[#171a15]"
+                            aria-label={t("bountyDetail.votesOfThree", {
+                              count: disputeAccount.votesForChallenger,
+                            })}
+                            className="inline-flex shrink-0 items-baseline gap-1 rounded-full bg-white px-2.5 py-1 text-[#171a15]"
                           >
-                            {shortKey(String(arb))}
+                            <strong className="font-mono text-sm tabular-nums">
+                              {disputeAccount.votesForChallenger}
+                            </strong>
+                            <span className="text-xs text-[#6b7066]">/ 3</span>
                           </span>
-                        ))}
-                      </div>
+                        </div>
+                        <p className="mb-0 mt-3 text-xs text-[#6b7066]">
+                          {t("bountyDetail.challengerVotesLabel")}
+                        </p>
+                      </section>
+
+                      <section className="rounded-md border border-line bg-soft p-4">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <h3 className="m-0 text-sm font-semibold text-[#171a15]">
+                              {t("bountyDetail.respondentLabel")}
+                            </h3>
+                            <code className="mt-1 block truncate font-mono text-xs text-[#5f645b]">
+                              {shortKey(String(disputeAccount.respondent))}
+                            </code>
+                          </div>
+                          <span
+                            aria-label={t("bountyDetail.votesOfThree", {
+                              count: disputeAccount.votesForRespondent,
+                            })}
+                            className="inline-flex shrink-0 items-baseline gap-1 rounded-full bg-white px-2.5 py-1 text-[#171a15]"
+                          >
+                            <strong className="font-mono text-sm tabular-nums">
+                              {disputeAccount.votesForRespondent}
+                            </strong>
+                            <span className="text-xs text-[#6b7066]">/ 3</span>
+                          </span>
+                        </div>
+                        <p className="mb-0 mt-3 text-xs text-[#6b7066]">
+                          {t("bountyDetail.respondentVotesLabel")}
+                        </p>
+                      </section>
                     </div>
 
-                    {/* Respondent defense */}
-                    {disputeAccount.status === "Open" &&
-                      !disputeAccount.defenseEvidenceHash && (
-                        <form
-                          className="flex flex-col items-stretch gap-3 border-t border-line pt-4 sm:items-start"
-                          onSubmit={handleSubmitDefense}
+                    <section className="rounded-md border border-line bg-white p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3
+                          id="assigned-arbiters-title"
+                          className="m-0 text-sm font-semibold text-[#171a15]"
                         >
-                          <h3 className="m-0 text-sm font-semibold font-headings text-[#171a15]">
-                            {t("bountyDetail.defenseTitle")}
-                          </h3>
-                          <p className="m-0 text-xs text-[#5f645b]">
-                            {t("bountyDetail.defenseBody", {
-                              wallet: shortKey(
-                                String(disputeAccount.respondent),
-                              ),
-                            })}
-                          </p>
-                          <input
-                            className={`${INPUT} h-11`}
-                            type="url"
-                            value={defenseUrl}
-                            onChange={(e) => setDefenseUrl(e.target.value)}
-                            placeholder={t("bountyDetail.defenseUrlPlaceholder")}
-                          />
-                          <textarea
-                            className={`${INPUT} resize-y py-2.5`}
-                            required
-                            rows={3}
-                            value={defenseNotes}
-                            onChange={(e) => setDefenseNotes(e.target.value)}
-                            placeholder={t("bountyDetail.defenseNotesPlaceholder")}
-                          />
-                          <button
-                            type="submit"
-                            disabled={busy}
-                            className={BTN_PRIMARY}
-                          >
-                            {busy ? (
-                              <LoaderCircle
-                                size={16}
-                                className="animate-spin"
-                              />
-                            ) : (
-                              <ShieldCheck size={16} aria-hidden="true" />
-                            )}
-                            {t("bountyDetail.postDefenseButton")}
-                          </button>
-                        </form>
-                      )}
-
-                    {/* Arbiter voting */}
-                    {disputeAccount.status === "Open" && (
-                      <div className="flex flex-col items-stretch gap-3 border-t border-line pt-4 sm:items-start">
-                        <h3 className="m-0 text-sm font-semibold font-headings text-[#171a15]">
-                          {t("bountyDetail.votingTitle")}
+                          {t("bountyDetail.assignedArbitersLabel")}
                         </h3>
-                        <p className="m-0 text-xs text-[#5f645b]">
-                          {isArbiter
-                            ? t("bountyDetail.votingIsArbiter")
-                            : t("bountyDetail.votingConnectArbiter")}
-                        </p>
-                        <div className="flex w-full flex-col gap-3 sm:flex-row">
-                          <button
-                            type="button"
-                            disabled={busy || Boolean(connectedPubkey && !isArbiter)}
-                            className={BTN_PRIMARY}
-                            onClick={() => void handleVoteDispute("Challenger")}
+                        <span className="font-mono text-xs tabular-nums text-[#6b7066]">
+                          {t("bountyDetail.assignedArbitersCount", {
+                            count: disputeAccount.arbiters.length,
+                          })}
+                        </span>
+                      </div>
+                      <ol
+                        aria-labelledby="assigned-arbiters-title"
+                        className="m-0 mt-3 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-3"
+                      >
+                        {disputeAccount.arbiters.map((arb, index) => (
+                          <li
+                            key={String(arb)}
+                            className="flex min-w-0 items-center gap-3 rounded border border-line bg-soft px-3 py-2"
                           >
-                            {t("bountyDetail.voteChallenger")}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busy || Boolean(connectedPubkey && !isArbiter)}
-                            className={BTN_DANGER}
-                            onClick={() => void handleVoteDispute("Respondent")}
+                            <span className="font-mono text-xs tabular-nums text-[#6b7066]">
+                              {String(index + 1).padStart(2, "0")}
+                            </span>
+                            <code className="min-w-0 truncate font-mono text-xs text-[#171a15]">
+                              {shortKey(String(arb))}
+                            </code>
+                          </li>
+                        ))}
+                      </ol>
+                    </section>
+
+                    {disputeAccount.status === "Open" && (
+                      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                        {!disputeAccount.defenseEvidenceHash && (
+                          <form
+                            className="flex flex-col items-stretch gap-3 rounded-md border border-line bg-soft p-4 sm:p-5"
+                            onSubmit={handleSubmitDefense}
                           >
-                            {t("bountyDetail.voteRespondent")}
-                          </button>
-                        </div>
+                            <h3 className="m-0 text-sm font-semibold font-headings text-[#171a15]">
+                              {t("bountyDetail.defenseTitle")}
+                            </h3>
+                            <p className="m-0 text-xs leading-5 text-[#5f645b]">
+                              {t("bountyDetail.defenseBody", {
+                                wallet: shortKey(
+                                  String(disputeAccount.respondent),
+                                ),
+                              })}
+                            </p>
+                            <label className="flex flex-col gap-1.5 text-xs font-medium text-[#3d4439]">
+                              {t("bountyDetail.defenseUrlPlaceholder")}
+                              <input
+                                className={`${INPUT} h-11`}
+                                type="url"
+                                value={defenseUrl}
+                                onChange={(event) =>
+                                  setDefenseUrl(event.target.value)
+                                }
+                                placeholder={t(
+                                  "bountyDetail.defenseUrlPlaceholder",
+                                )}
+                              />
+                            </label>
+                            <label className="flex flex-col gap-1.5 text-xs font-medium text-[#3d4439]">
+                              {t("bountyDetail.defenseNotesPlaceholder")}
+                              <textarea
+                                className={`${INPUT} resize-y py-2.5`}
+                                required
+                                rows={3}
+                                value={defenseNotes}
+                                onChange={(event) =>
+                                  setDefenseNotes(event.target.value)
+                                }
+                                placeholder={t(
+                                  "bountyDetail.defenseNotesPlaceholder",
+                                )}
+                              />
+                            </label>
+                            <button
+                              type="submit"
+                              disabled={busy}
+                              className={BTN_PRIMARY}
+                            >
+                              {busy ? (
+                                <LoaderCircle
+                                  size={16}
+                                  className="animate-spin"
+                                />
+                              ) : (
+                                <ShieldCheck size={16} aria-hidden="true" />
+                              )}
+                              {t("bountyDetail.postDefenseButton")}
+                            </button>
+                          </form>
+                        )}
+
+                        <section
+                          className="flex flex-col items-stretch gap-3 rounded-md border border-line bg-soft p-4 sm:p-5"
+                          aria-labelledby="arbiter-voting-title"
+                        >
+                          <h3
+                            id="arbiter-voting-title"
+                            className="m-0 text-sm font-semibold font-headings text-[#171a15]"
+                          >
+                            {t("bountyDetail.votingTitle")}
+                          </h3>
+                          <p className="m-0 text-xs leading-5 text-[#5f645b]">
+                            {isArbiter
+                              ? t("bountyDetail.votingIsArbiter")
+                              : t("bountyDetail.votingConnectArbiter")}
+                          </p>
+                          <div className="flex w-full flex-col gap-3 sm:flex-row">
+                            <button
+                              type="button"
+                              disabled={
+                                busy || Boolean(connectedPubkey && !isArbiter)
+                              }
+                              className={BTN_PRIMARY}
+                              onClick={() =>
+                                void handleVoteDispute("Challenger")
+                              }
+                            >
+                              {t("bountyDetail.voteChallenger")}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={
+                                busy || Boolean(connectedPubkey && !isArbiter)
+                              }
+                              className={BTN_DANGER}
+                              onClick={() =>
+                                void handleVoteDispute("Respondent")
+                              }
+                            >
+                              {t("bountyDetail.voteRespondent")}
+                            </button>
+                          </div>
+                        </section>
                       </div>
                     )}
 

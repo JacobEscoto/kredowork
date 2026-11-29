@@ -30,6 +30,7 @@ export const fr = {
     bounties: "Explorer les missions",
     register: "Commencer",
     accountAccess: "Se connecter / S’inscrire",
+    account: "Compte",
     home: "Accueil",
     newBounty: "Nouvelle mission",
     newWorkspace: "Nouvel espace",
@@ -311,7 +312,12 @@ export const fr = {
     arbiterVotesLabel: "Votes des arbitres",
     arbiterVotesValue:
       "Contestataire {{challenger}} : {{respondent}} Défendeur",
+    challengerVotesLabel: "Votes pour le contestataire",
+    respondentVotesLabel: "Votes pour le défendeur",
+    votesOfThree: "{{count}} sur 3 votes",
     assignedArbitersLabel: "Arbitres assignés",
+    assignedArbitersCount: "{{count}} sur 3 assignés",
+    arbiterSlotsRequired: "3 obligatoires",
 
     defenseTitle: "Soumettre la défense du défendeur",
     defenseBody:
@@ -535,6 +541,10 @@ export const fr = {
     connecting: "Connexion…",
     connectWallet: "Connecter le wallet",
     disconnectWallet: "Déconnecter le wallet",
+    connectionStatus: "État du wallet",
+    connected: "Connecté",
+    notConnected: "Non connecté",
+    verifiedOnAccount: "Vérifié sur le compte",
     devnetBalance: "Solde de test : {{balance}} SOL",
     verifyAndLink: "Vérifier et lier le wallet",
     walletVerified: "Wallet vérifié et lié à ton profil.",
