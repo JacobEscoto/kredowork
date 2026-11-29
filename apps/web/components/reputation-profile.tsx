@@ -43,6 +43,9 @@ export function ReputationProfile({
   const [githubUsername] = useState<string | null>(
     initialUserProfile?.github_username ?? null,
   );
+  const [displayName] = useState<string | null>(
+    initialUserProfile?.display_name?.trim() || null,
+  );
 
   const hasActivity = Boolean(
     profile &&
@@ -55,6 +58,7 @@ export function ReputationProfile({
 
   const shownAvatar = avatarUrl;
   const headingName =
+    displayName ||
     (githubUsername ? `@${githubUsername}` : null) ||
     (hasActivity
       ? t("reputation.contributor")
@@ -123,9 +127,15 @@ export function ReputationProfile({
                 {headingName}
               </h1>
               {githubUsername && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e1e5dd] bg-[#f4f5f2] px-2.5 py-0.5 text-xs text-[#242820]">
+                <a
+                  href={`https://github.com/${encodeURIComponent(githubUsername)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`GitHub: @${githubUsername}`}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#e1e5dd] bg-[#f4f5f2] px-2.5 py-0.5 text-xs text-[#242820] no-underline hover:border-[#171a15] hover:text-[#171a15] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+                >
                   <SiGithub size={12} /> @{githubUsername}
-                </span>
+                </a>
               )}
             </div>
 
@@ -147,8 +157,18 @@ export function ReputationProfile({
 
           <div className="flex flex-wrap items-start gap-2.5 mt-0.5">
             {hasActivity && (
-              <span className="inline-flex items-center gap-1.5 border border-[#cfe3c5] bg-[#f0f5ec] px-2.5 py-1 text-[11px] font-medium text-[#4d8437]">
-                <BadgeCheck size={15} /> {t("reputation.onChainActivity")}
+              <span className="group relative inline-flex items-center rounded-full border border-[#cfe3c5] bg-[#f0f5ec] p-1.5 text-[#4d8437]">
+                <BadgeCheck
+                  size={16}
+                  aria-label={t("reputation.onChainActivity")}
+                  role="img"
+                />
+                <span
+                  role="tooltip"
+                  className="pointer-events-none absolute right-0 top-full z-10 mt-2 whitespace-nowrap rounded border border-[#cfe3c5] bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#3f6f2a] opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+                >
+                  {t("reputation.onChainActivity")}
+                </span>
               </span>
             )}
           </div>
