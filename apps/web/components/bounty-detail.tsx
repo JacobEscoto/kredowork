@@ -1064,10 +1064,7 @@ export function BountyDetail({
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-360 flex-col px-4 sm:px-6 md:px-8 lg:px-[6.25%]">
       {/* Header */}
-      <SiteHeader
-        connectedWalletAddress={walletPair?.account.address ?? null}
-        accountWalletVerified={accountWalletVerified}
-      />
+      <SiteHeader />
 
       <div className="mx-auto w-full max-w-260 flex-1 py-6 sm:py-10">
         <Link
