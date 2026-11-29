@@ -28,6 +28,7 @@ export type Translations = {
     bounties: string;
     register: string;
     accountAccess: string;
+    account: string;
     home: string;
     newBounty: string;
     newWorkspace: string;
@@ -244,7 +245,12 @@ export type Translations = {
     respondentLabel: string;
     arbiterVotesLabel: string;
     arbiterVotesValue: string;
+    challengerVotesLabel: string;
+    respondentVotesLabel: string;
+    votesOfThree: string;
     assignedArbitersLabel: string;
+    assignedArbitersCount: string;
+    arbiterSlotsRequired: string;
     defenseTitle: string;
     defenseBody: string;
     defenseUrlPlaceholder: string;
@@ -420,6 +426,10 @@ export type Translations = {
     connecting: string;
     connectWallet: string;
     disconnectWallet: string;
+    connectionStatus: string;
+    connected: string;
+    notConnected: string;
+    verifiedOnAccount: string;
     devnetBalance: string;
     verifyAndLink: string;
     walletVerified: string;
